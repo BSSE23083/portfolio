@@ -121,7 +121,7 @@ export const CAMERA = {
    * Seconds between clicking an object and its screen sliding up.
    * 0 = straight away (the camera still flies in behind it). Set it to flyDuration to wait for the camera.
    */
-  screenDelay: 0,
+  screenDelay: 0.9, // + the 0.6s slide-up = the screen lands just as the 1.5s camera move ends
 };
 
 export const COLORS = {

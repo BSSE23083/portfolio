@@ -25,7 +25,7 @@ Where this file and the original brief disagree, this file wins.
 
 ## Revision 7 (2026-11-16)
 
-- Screen pop-up delay is 0 (`CAMERA.screenDelay`, counted from the click): the screen slides up straight away while the camera flies in behind it.
+- Screen pop-up delay is 0.9s (`CAMERA.screenDelay`, counted from the click): with the 0.6s slide it lands just as the 1.5s camera move ends.
 - VR headset screen reads "Currently working on my FYP HEHE".
 - Room shadows: Abdul rejected variance (blurred) shadows. Keep the default PCF shadows with `SHADOWS.spread` near 1. This three.js version dithers PCF edges with per-pixel noise, so a larger radius (it was 5) looks grainy / "sketchy".
 - Character fit (2026-11-30): seat raised to 58 cm (`SEAT_TOP` / `SEAT_LIFT` in `Chair.tsx`; gas lift, backrest, armrests, jacket and his shins follow), forearms tilted (`FOREARM` 1.5) so hands rest on the laptop above the 75 cm desk, thighs slope down to clear the desk's front rail. `normalBias` is 0.004 (0.02 detached small shadows); curtains receive but don't cast shadows. Dev-only `measure-scene` event logs mesh bounds by color to the console for clipping checks.
