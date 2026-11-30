@@ -216,9 +216,12 @@ function CameraRig() {
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0, yawNow: 0, pitchNow: 0 });
   const focused = useRef(false);
 
+  // Tall screens (phones held upright) get their own home framing.
+  const portrait = size.width / size.height < 0.9;
+
   // Fly to the selected object, or back to the overview.
   useEffect(() => {
-    const stop = (focus && OBJECTS[focus].camera) || CAMERA.overview;
+    const stop = (focus && OBJECTS[focus].camera) || (portrait ? CAMERA.overviewPortrait : CAMERA.overview);
     focused.current = Boolean(focus);
     drag.current.yaw = 0;
     drag.current.pitch = 0;
@@ -227,7 +230,7 @@ function CameraRig() {
     const options = { duration: CAMERA.flyDuration, ease: "power3.inOut", overwrite: true };
     gsap.to(rig.current.position, { x: px, y: py, z: pz, ...options });
     gsap.to(rig.current.target, { x: tx, y: ty, z: tz, ...options });
-  }, [focus]);
+  }, [focus, portrait]);
 
   // Drag to rotate a little (limited so the composition never breaks).
   useEffect(() => {
@@ -263,9 +266,12 @@ function CameraRig() {
   const spherical = useRef(new THREE.Spherical());
 
   useFrame((state, dt) => {
-    // Keep the room in frame on tall (phone) screens by widening the view.
+    // Lens: normal on wide screens. On a phone's home view, a moderate lens with the closer portrait framing
+    // (so the room fills the screen); zoomed in on an object, a wider lens so the whole object fits the narrow screen.
     const aspect = size.width / size.height;
-    const fov = aspect >= 1.2 ? CAMERA.fov : Math.min(74, CAMERA.fov * (1.2 / aspect) * 0.95);
+    const widened = Math.min(74, CAMERA.fov * (1.2 / aspect) * 0.95);
+    const fovTarget = aspect >= 1.2 ? CAMERA.fov : portrait && !focused.current ? CAMERA.overviewPortrait.fov : widened;
+    const fov = damp(camera.fov, fovTarget, 3, dt); // eases with the camera move instead of jumping
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

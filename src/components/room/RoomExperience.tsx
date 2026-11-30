@@ -27,6 +27,8 @@ export default function RoomExperience() {
   const [shown, setShown] = useState<ObjectId | null>(null); // keeps a screen's content while it slides away
   const [showSketch, setShowSketch] = useState(false);
   const [paused, setPaused] = useState(false);
+  // Render resolution. Phones start sharp (their screens are dense) and step down if the frame rate drops.
+  const [dpr, setDpr] = useState(1.5);
   const [still, setStill] = useState(false); // true when the device cannot run the 3D room
   const [page, setPage] = useState(0); // which page of a multi-page screen (the books) is showing
   const screenOpenRef = useRef(false);
@@ -47,6 +49,8 @@ export default function RoomExperience() {
       setStill(true);
       setReady(true);
     }
+    const phone = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+    setDpr(Math.min(window.devicePixelRatio || 1, phone ? 1.75 : 1.5));
     const param = query.get("quality");
     if (param) setLite(param === "low");
     else setLite(window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768);
@@ -152,7 +156,7 @@ export default function RoomExperience() {
       ) : (
       <Canvas
         shadows
-        dpr={lite ? [1, 1.25] : [1, 1.5]}
+        dpr={dpr}
         frameloop={paused ? "never" : "always"}
         camera={{ fov: CAMERA.fov, near: 0.1, far: 30, position: CAMERA.overview.position }}
         gl={{ antialias: lite, powerPreference: "high-performance" }}
@@ -164,7 +168,15 @@ export default function RoomExperience() {
       >
         <Suspense fallback={null}>
           {/* If the frame rate stays low, switch off the heavier effects automatically. */}
-          <PerformanceMonitor bounds={() => [35, 200]} flipflops={1} onDecline={() => setLite(true)} />
+          <PerformanceMonitor
+            bounds={() => [40, 200]}
+            flipflops={2}
+            onDecline={() => {
+              // First lower the resolution a step (barely visible); only then switch off the heavier effects.
+              if (dpr > 1.25) setDpr(1.25);
+              else setLite(true);
+            }}
+          />
           <Scene lite={lite} />
         </Suspense>
       </Canvas>
@@ -177,11 +189,19 @@ export default function RoomExperience() {
 
       {/* Home text with a dark gradient behind it (overview only) */}
       <div className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${focus ? "opacity-0" : "opacity-100"}`}>
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,7,12,0.92)_0%,rgba(6,7,12,0.7)_26%,rgba(6,7,12,0)_46%)] md:bg-[linear-gradient(105deg,rgba(6,7,12,0.92)_0%,rgba(6,7,12,0.72)_26%,rgba(6,7,12,0)_58%)]" />
-        {/* Phones: in the clear space above the desk. Wide screens: left, just below the middle. */}
-        <div className="absolute left-6 top-[21%] -translate-y-1/2 md:left-16 md:top-[54%]">
+        {/* Phones: dark fade at the bottom behind the text. Wide screens: dark fade from the left. */}
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(6,7,12,0.94)_0%,rgba(6,7,12,0.72)_20%,rgba(6,7,12,0)_40%)] md:bg-[linear-gradient(105deg,rgba(6,7,12,0.92)_0%,rgba(6,7,12,0.72)_26%,rgba(6,7,12,0)_58%)]" />
+        {/* Phones: a soft fade at the top keeps the "Portfolio" title readable over the lamp cord and curtain rod */}
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[rgba(6,7,12,0.85)] to-transparent md:hidden" />
+        {/* Phones: at the bottom, clear of the home bar. Wide screens: left, just below the middle. */}
+        <div className="absolute inset-x-6 bottom-[calc(2.25rem+env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-auto md:left-16 md:top-[54%] md:-translate-y-1/2">
           <h1 className="font-heading text-[clamp(3.25rem,6.6vw,6rem)] leading-none text-[var(--cream)]">Hello</h1>
-          <p className="mt-1 text-[clamp(1.1rem,2.1vw,1.9rem)] leading-tight text-[var(--cream)] md:mt-2">I&apos;m Abdul Samad</p>
+          <p className="mt-1 text-[clamp(1.2rem,2.1vw,1.9rem)] leading-tight text-[var(--cream)] md:mt-2">I&apos;m Abdul Samad</p>
+          {/* Phones only: the hint sits with the greeting instead of floating on the room */}
+          <p className={`text-small mt-5 flex items-center gap-2 text-[var(--cream)] transition-opacity duration-700 md:hidden ${touched || !ready ? "opacity-0" : "opacity-60"}`}>
+            <span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--red)]" />
+            Tap around my desk · swipe for a tour
+          </p>
         </div>
       </div>
 
@@ -195,16 +215,13 @@ export default function RoomExperience() {
       </div>
 
       {/* First-load hint */}
-      <div className={`pointer-events-none absolute inset-x-0 bottom-24 flex justify-center transition-opacity duration-700 md:bottom-8 ${focus || touched || !ready ? "opacity-0" : "opacity-100"}`}>
-        <p className="room-chip">
-          <span className="hidden md:inline">Click around my desk to explore · scroll for a tour</span>
-          <span className="md:hidden">Tap around my desk · swipe for a tour</span>
-        </p>
+      <div className={`pointer-events-none absolute inset-x-0 bottom-8 hidden justify-center transition-opacity duration-700 md:flex ${focus || touched || !ready ? "opacity-0" : "opacity-100"}`}>
+        <p className="room-chip">Click around my desk to explore · scroll for a tour</p>
       </div>
 
       {/* While touring by scroll: name of the stop and a button to open its screen */}
       {touring && focus && !screenOpen && (
-        <div className="absolute inset-x-0 bottom-24 z-10 flex justify-center gap-2 md:bottom-8">
+        <div className="absolute inset-x-0 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-10 flex justify-center gap-2 md:bottom-8">
           <button onClick={close} className="room-chip">
             ← desk
           </button>
@@ -232,7 +249,7 @@ export default function RoomExperience() {
       </div>
 
       {/* Contact: a small card beside the phone */}
-      <div className={`rise absolute inset-x-4 bottom-24 z-20 md:inset-x-auto md:bottom-12 md:right-[8vw] md:w-[26rem] ${screenOpen && isContact ? "is-open" : ""}`}>
+      <div className={`rise absolute inset-x-4 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-20 md:inset-x-auto md:bottom-12 md:right-[8vw] md:w-[26rem] ${screenOpen && isContact ? "is-open" : ""}`}>
         <Window file="contact.exe" onClose={close}>
           <h2 className="h-screen-title mb-4">Contact</h2>
           <ContactList />
@@ -275,7 +292,7 @@ export default function RoomExperience() {
       {/* Explore menu: every object, reachable by keyboard and large enough to tap */}
       <nav
         aria-label="Explore the desk"
-        className={`absolute inset-x-0 bottom-4 z-10 flex gap-2 overflow-x-auto px-4 transition-opacity md:inset-x-auto md:bottom-auto md:right-5 md:top-1/2 md:-translate-y-1/2 md:flex-col md:overflow-visible md:px-0 ${screenOpen ? "pointer-events-none opacity-0" : ""}`}
+        className={`absolute right-5 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-2 transition-opacity md:flex ${screenOpen ? "pointer-events-none opacity-0" : ""}`}
       >
         {MENU.map((id) => (
           <button

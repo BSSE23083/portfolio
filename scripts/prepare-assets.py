@@ -136,6 +136,11 @@ ImageDraw.Draw(word).text((pad - box[0], pad - box[1]), text, font=font, fill=NA
 word.save("public/wordmark-portfolio.png")
 print("wordmark:", word.size)
 
+# Cream version for the phone header, which sits directly on the dark room
+word_cream = Image.new("RGBA", word.size, CREAM + (0,))
+ImageDraw.Draw(word_cream).text((pad - box[0], pad - box[1]), text, font=font, fill=CREAM + (255,))
+word_cream.save("public/wordmark-portfolio-cream.png")
+
 # "Mixed Media" title in the same script font, red like the Figma page
 RED = (224, 53, 43)
 title = "Mixed Media"

@@ -3,6 +3,14 @@
 Project brief and **all decisions agreed with Abdul** (2026-11-16). Read this fully before building.
 Where this file and the original brief disagree, this file wins.
 
+## Revision 9 (2026-11-30): phone layout
+
+- **Phone header** (`Nav.tsx`, below 768px): cream logo left, cream "Portfolio" wordmark centered (`public/wordmark-portfolio-cream.png`), menu button right styled like the navbar (cream, black outline, red under-shadow; turns into an X). The desktop navbar is unchanged.
+- **Phone menu:** a cream card under the header listing every section in tour order (numbered) plus a day/night button. It replaces the horizontal swipe bar of Explore buttons, which is now desktop-only.
+- **Phone home:** "Hello / I'm Abdul Samad" at the bottom (2.25rem above the safe area) with a bottom fade; the tap/swipe hint sits under it. A soft top fade keeps the title readable.
+- **Phone camera:** `CAMERA.overviewPortrait` (closer, fov 50) on portrait screens instead of widening the lens; zoomed-in stops still widen so objects fit. The lens eases instead of jumping.
+- **Phone performance:** resolution starts at up to 1.75x on phones (sharper) and steps down to 1.25x, then to lite mode, if the frame rate drops (`PerformanceMonitor` in `RoomExperience.tsx`). `viewportFit: "cover"` in `layout.tsx` enables safe-area insets.
+
 ## Revision 8 (2026-11-16): phones
 
 - **Phone layout** lives in one `@media (max-width: 767px)` block at the end of `globals.css` (smaller type scale, tighter sheet inset, compact floating page buttons, paper note grows with its text, smaller logos).

@@ -101,6 +101,16 @@ export const CAMERA = {
     position: [-4.5, 2.1, 3.2] as Vec3,
     target: [-0.82, 0.78, 0.42] as Vec3,
   },
+  /**
+   * Home view on tall (portrait) screens: same angle, a bit closer, with a normal lens
+   * so the room fills the phone instead of shrinking. The look-at point sits low so the
+   * desk lands in the upper-middle and the "Hello" text has room at the bottom.
+   */
+  overviewPortrait: {
+    position: [-3.98, 1.74, 3.24] as Vec3,
+    target: [-0.68, 0.55, 0.75] as Vec3,
+    fov: 50,
+  },
   /** How far the view turns with the mouse (subtle parallax, radians). */
   parallax: 0.035,
   /** Max drag rotation left/right, in radians (about 17 degrees). */

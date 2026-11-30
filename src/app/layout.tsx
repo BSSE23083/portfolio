@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Nav } from "@/components/site/Nav";
 import { ThemeSync } from "@/components/site/ThemeSync";
@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "Abdul Samad Sohail | Portfolio",
   description: "I design and build interactive experiences, from apps to games.",
 };
+
+// viewportFit "cover" lets the phone layout respect the home bar / notch (safe-area insets).
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#0c0e17" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
