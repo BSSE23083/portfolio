@@ -98,7 +98,29 @@ export function Scene({ lite = false }: { lite?: boolean }) {
  */
 function DevStillCapture() {
   const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
   const wanted = useRef(false);
+  useEffect(() => {
+    // Development only: the "measure-scene" event logs every mesh's world bounds by color (for checking clipping).
+    const measure = (event: Event) => {
+      const only = (event as CustomEvent<string[] | undefined>).detail; // optional list of hex colors to include
+      scene.updateMatrixWorld(true);
+      const rows: string[] = [];
+      scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        const material = mesh.material as THREE.MeshStandardMaterial | undefined;
+        if (!mesh.isMesh || !material?.color) return;
+        if (only && !only.includes(material.color.getHexString())) return;
+        mesh.geometry.computeBoundingBox();
+        const b = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld);
+        const f = (n: number) => n.toFixed(3);
+        rows.push(`${material.color.getHexString()} min(${f(b.min.x)},${f(b.min.y)},${f(b.min.z)}) max(${f(b.max.x)},${f(b.max.y)},${f(b.max.z)})`);
+      });
+      console.info("scene-bounds\n" + rows.join("\n"));
+    };
+    window.addEventListener("measure-scene", measure);
+    return () => window.removeEventListener("measure-scene", measure);
+  }, [scene]);
   useEffect(() => {
     const request = () => (wanted.current = true);
     window.addEventListener("capture-still", request);

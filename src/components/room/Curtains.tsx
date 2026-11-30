@@ -62,8 +62,9 @@ function Curtain({ from, to, folds, seed }: { from: number; to: number; folds: n
     return geo;
   }, [width, height, folds, seed]);
 
+  // Receives shadows but does not cast them: a thin folded sheet shadowing itself makes a ripple pattern.
   return (
-    <mesh geometry={geometry} position={[(from + to) / 2, BOTTOM + height / 2, Z]} castShadow receiveShadow>
+    <mesh geometry={geometry} position={[(from + to) / 2, BOTTOM + height / 2, Z]} receiveShadow>
       <meshStandardMaterial color={COLORS.curtain} flatShading side={THREE.DoubleSide} roughness={0.95} />
     </mesh>
   );

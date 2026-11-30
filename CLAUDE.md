@@ -17,6 +17,7 @@ Where this file and the original brief disagree, this file wins.
 - Screen pop-up delay is 0.5s (`CAMERA.screenDelay`).
 - VR headset screen reads "Currently working on my FYP HEHE".
 - Room shadows: Abdul rejected variance (blurred) shadows. Keep the default PCF shadows with `SHADOWS.spread` near 1. This three.js version dithers PCF edges with per-pixel noise, so a larger radius (it was 5) looks grainy / "sketchy".
+- Character fit (2026-11-30): seat raised to 58 cm (`SEAT_TOP` / `SEAT_LIFT` in `Chair.tsx`; gas lift, backrest, armrests, jacket and his shins follow), forearms tilted (`FOREARM` 1.5) so hands rest on the laptop above the 75 cm desk, thighs slope down to clear the desk's front rail. `normalBias` is 0.004 (0.02 detached small shadows); curtains receive but don't cast shadows. Dev-only `measure-scene` event logs mesh bounds by color to the console for clipping checks.
 - Shadow quality (2026-11-30): ripple pattern was shadow acne, fixed with `SHADOWS.normalBias`; jagged edges were low shadow-map density, fixed with a 4096 map (2048 on phones) and `SHADOWS.focus` 0.86 (checked: no shadows clipped versus focus 1).
 - Mixed Media: first text centered in its column, second sketchbook centered, no shadow on the paper note.
 

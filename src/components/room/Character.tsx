@@ -5,13 +5,13 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS } from "@/config/scene.config";
 import { Box } from "./primitives";
-import { SEAT_TOP } from "./Chair";
+import { SEAT_LIFT, SEAT_TOP } from "./Chair";
 
 const damp = THREE.MathUtils.damp;
 
 // Resting arm pose: upper arms angled forward, forearms reaching to the keyboard.
 const UPPER_ARM = 0.35;
-const FOREARM = 1.38;
+const FOREARM = 1.5; // tilted up a little so the hands rest on the laptop keyboard, above the desk
 const ARM_IN = 0.2; // how much the arms angle inward toward the laptop
 
 /**
@@ -159,11 +159,12 @@ function Legs() {
       <Box size={[0.36, 0.14, 0.2]} position={[0, 0.07, 0.03]} color={COLORS.pants} />
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 0.105, 0, 0]}>
-          <Box size={[0.165, 0.15, 0.44]} position={[0, 0.07, -0.2]} color={COLORS.pants} />
-          <Box size={[0.155, 0.44, 0.165]} position={[0, -0.2, -0.345]} rotation={[-0.05, 0, 0]} color={COLORS.pants} />
+          {/* Thigh: slopes down toward the knee so it passes under the desk's front rail */}
+          <Box size={[0.165, 0.15, 0.44]} position={[0, 0.04, -0.2]} rotation={[-0.2, 0, 0]} color={COLORS.pants} />
+          <Box size={[0.155, 0.44 + SEAT_LIFT, 0.165]} position={[0, -0.2 - SEAT_LIFT / 2, -0.345]} rotation={[-0.05, 0, 0]} color={COLORS.pants} />
           {/* Sneaker: white upper, dark sole */}
-          <Box size={[0.11, 0.065, 0.25]} position={[0, -0.435, -0.37]} color={COLORS.shoe} />
-          <Box size={[0.115, 0.025, 0.26]} position={[0, -0.485, -0.37]} color={COLORS.shoeSole} />
+          <Box size={[0.11, 0.065, 0.25]} position={[0, -0.435 - SEAT_LIFT, -0.37]} color={COLORS.shoe} />
+          <Box size={[0.115, 0.025, 0.26]} position={[0, -0.485 - SEAT_LIFT, -0.37]} color={COLORS.shoeSole} />
         </group>
       ))}
     </>

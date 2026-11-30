@@ -72,8 +72,11 @@ export const SHADOWS = {
    * texture into the area that matters: sharper shadows at no extra cost.
    */
   focus: 0.86,
-  /** Pushes shadow lookups off each surface so folds and walls don't shadow themselves (the ripple pattern). */
-  normalBias: 0.02,
+  /**
+   * Pushes shadow lookups off each surface so walls don't shadow themselves.
+   * Keep it small: at 0.02 small objects (the camera, pencil) got a lit gap around their shadows.
+   */
+  normalBias: 0.004,
   bias: -0.0002,
 };
 

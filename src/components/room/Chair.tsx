@@ -3,8 +3,13 @@
 import { COLORS } from "@/config/scene.config";
 import { Box, Cyl } from "./primitives";
 
-/** Top of the seat cushion, used to place the character. */
-export const SEAT_TOP = 0.5;
+/**
+ * Top of the seat cushion, used to place the character.
+ * High enough that his forearms clear the 75 cm desk and his hands rest on the laptop.
+ */
+export const SEAT_TOP = 0.58;
+/** How far the seat is raised above the original 50 cm (the gas lift, backrest, armrests and his shins follow). */
+export const SEAT_LIFT = SEAT_TOP - 0.5;
 
 /** Swivel office chair: five-wheel base, armrests, and a jacket over the back. Faces -z. */
 export function Chair() {
@@ -24,24 +29,28 @@ export function Chair() {
           </group>
         );
       })}
-      <Cyl radius={0.028} height={0.34} color="#55555c" metalness={0.6} roughness={0.4} position={[0, 0.25, 0]} />
+      {/* Gas lift: grows with the seat height */}
+      <Cyl radius={0.028} height={0.34 + SEAT_LIFT} color="#55555c" metalness={0.6} roughness={0.4} position={[0, 0.25 + SEAT_LIFT / 2, 0]} />
 
       {/* Seat */}
       <Box size={[0.48, 0.075, 0.46]} position={[0, SEAT_TOP - 0.0375, 0]} color={COLORS.chairSeat} />
 
-      {/* Backrest on a support bar */}
-      <Box size={[0.05, 0.3, 0.03]} position={[0, 0.58, 0.2]} rotation={[0.12, 0, 0]} color={c} />
-      <Box size={[0.44, 0.52, 0.06]} position={[0, 0.86, 0.215]} rotation={[0.1, 0, 0]} color={COLORS.chairSeat} />
+      {/* Everything above the seat moves up with it */}
+      <group position={[0, SEAT_LIFT, 0]}>
+        {/* Backrest on a support bar */}
+        <Box size={[0.05, 0.3, 0.03]} position={[0, 0.58, 0.2]} rotation={[0.12, 0, 0]} color={c} />
+        <Box size={[0.44, 0.52, 0.06]} position={[0, 0.86, 0.215]} rotation={[0.1, 0, 0]} color={COLORS.chairSeat} />
 
-      {/* Armrests */}
-      {[-1, 1].map((side) => (
-        <group key={side} position={[side * 0.275, 0, 0]}>
-          <Box size={[0.03, 0.22, 0.03]} position={[0, 0.56, 0.06]} color={c} />
-          <Box size={[0.055, 0.03, 0.27]} position={[0, 0.68, 0.02]} color={c} />
-        </group>
-      ))}
+        {/* Armrests */}
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 0.275, 0, 0]}>
+            <Box size={[0.03, 0.22, 0.03]} position={[0, 0.56, 0.06]} color={c} />
+            <Box size={[0.055, 0.03, 0.27]} position={[0, 0.68, 0.02]} color={c} />
+          </group>
+        ))}
 
-      <Jacket />
+        <Jacket />
+      </group>
     </group>
   );
 }
