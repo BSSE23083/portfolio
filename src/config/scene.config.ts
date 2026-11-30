@@ -63,8 +63,18 @@ export const TROPHIES = {
  * with per-pixel noise, so a large spread looks grainy / sketchy: keep it near 1 for clean edges.
  */
 export const SHADOWS = {
-  spread: 1,
-  mapSize: 2048,
+  spread: 1.5,
+  /** Shadow texture size on desktop (phones use half). Bigger = sharper, smoother edges. */
+  mapSize: 4096,
+  /**
+   * How much of the lamp's very wide light cone the shadow texture covers (0-1).
+   * The cone's outer edge is almost dark anyway, so covering less of it packs the same
+   * texture into the area that matters: sharper shadows at no extra cost.
+   */
+  focus: 0.86,
+  /** Pushes shadow lookups off each surface so folds and walls don't shadow themselves (the ripple pattern). */
+  normalBias: 0.02,
+  bias: -0.0002,
 };
 
 export const LAMP = {

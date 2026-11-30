@@ -17,6 +17,7 @@ Where this file and the original brief disagree, this file wins.
 - Screen pop-up delay is 0.5s (`CAMERA.screenDelay`).
 - VR headset screen reads "Currently working on my FYP HEHE".
 - Room shadows: Abdul rejected variance (blurred) shadows. Keep the default PCF shadows with `SHADOWS.spread` near 1. This three.js version dithers PCF edges with per-pixel noise, so a larger radius (it was 5) looks grainy / "sketchy".
+- Shadow quality (2026-11-30): ripple pattern was shadow acne, fixed with `SHADOWS.normalBias`; jagged edges were low shadow-map density, fixed with a 4096 map (2048 on phones) and `SHADOWS.focus` 0.86 (checked: no shadows clipped versus focus 1).
 - Mixed Media: first text centered in its column, second sketchbook centered, no shadow on the paper note.
 
 ## Revision 6 (2026-11-16)
