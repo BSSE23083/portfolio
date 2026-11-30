@@ -5,6 +5,7 @@ import { useFrame, type ThreeElements } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS } from "@/config/scene.config";
 import { Box, Cyl, useCanvasTexture } from "./primitives";
+import { StaticMerge } from "./StaticMerge";
 
 type GroupProps = ThreeElements["group"];
 
@@ -41,14 +42,16 @@ export function DSLRCamera(props: GroupProps) {
   const c = COLORS.cameraBody;
   return (
     <group {...props}>
-      <Box size={[0.13, 0.085, 0.06]} position={[0, 0.0425, 0]} color={c} roughness={0.6} />
-      <Box size={[0.035, 0.09, 0.075]} position={[-0.055, 0.045, 0.012]} color={c} roughness={0.6} />
-      <Box size={[0.055, 0.03, 0.05]} position={[0.005, 0.1, -0.003]} color={c} roughness={0.6} />
-      <Cyl radius={0.008} height={0.008} color="#b8b8be" position={[-0.05, 0.094, 0.01]} />
-      {/* Lens */}
-      <Cyl radius={0.039} height={0.085} segments={12} color="#111114" rotation={[Math.PI / 2, 0, 0]} position={[0.012, 0.044, 0.07]} />
-      <Cyl radius={0.041} height={0.014} segments={12} color="#a8322a" rotation={[Math.PI / 2, 0, 0]} position={[0.012, 0.044, 0.1]} />
-      <Cyl radius={0.03} height={0.004} segments={12} color="#2b3a55" metalness={0.8} roughness={0.2} rotation={[Math.PI / 2, 0, 0]} position={[0.012, 0.044, 0.113]} />
+      <StaticMerge>
+        <Box size={[0.13, 0.085, 0.06]} position={[0, 0.0425, 0]} color={c} roughness={0.6} />
+        <Box size={[0.035, 0.09, 0.075]} position={[-0.055, 0.045, 0.012]} color={c} roughness={0.6} />
+        <Box size={[0.055, 0.03, 0.05]} position={[0.005, 0.1, -0.003]} color={c} roughness={0.6} />
+        <Cyl radius={0.008} height={0.008} color="#b8b8be" position={[-0.05, 0.094, 0.01]} />
+        {/* Lens */}
+        <Cyl radius={0.039} height={0.085} segments={12} color="#111114" rotation={[Math.PI / 2, 0, 0]} position={[0.012, 0.044, 0.07]} />
+        <Cyl radius={0.041} height={0.014} segments={12} color="#a8322a" rotation={[Math.PI / 2, 0, 0]} position={[0.012, 0.044, 0.1]} />
+        <Cyl radius={0.03} height={0.004} segments={12} color="#2b3a55" metalness={0.8} roughness={0.2} rotation={[Math.PI / 2, 0, 0]} position={[0.012, 0.044, 0.113]} />
+      </StaticMerge>
     </group>
   );
 }
@@ -142,15 +145,17 @@ export function Sketchbook({ flipping = false, ...props }: GroupProps & { flippi
 export function VRHeadset(props: GroupProps) {
   return (
     <group {...props}>
-      <Box size={[0.185, 0.1, 0.085]} position={[0, 0.055, 0.02]} color={COLORS.vr} roughness={0.5} />
-      <Box size={[0.165, 0.075, 0.012]} position={[0, 0.055, 0.066]} color={COLORS.vrVisor} roughness={0.25} />
-      <Box size={[0.15, 0.08, 0.03]} position={[0, 0.055, -0.035]} color="#2a2a30" />
-      {/* Head strap: sides, back and top */}
-      {[-1, 1].map((side) => (
-        <Box key={side} size={[0.012, 0.03, 0.15]} position={[side * 0.092, 0.06, -0.1]} rotation={[0, side * -0.12, 0]} color="#d2d2d8" />
-      ))}
-      <Box size={[0.17, 0.045, 0.02]} position={[0, 0.06, -0.178]} color="#d2d2d8" />
-      <Box size={[0.03, 0.012, 0.19]} position={[0, 0.11, -0.085]} rotation={[0.1, 0, 0]} color="#d2d2d8" />
+      <StaticMerge>
+        <Box size={[0.185, 0.1, 0.085]} position={[0, 0.055, 0.02]} color={COLORS.vr} roughness={0.5} />
+        <Box size={[0.165, 0.075, 0.012]} position={[0, 0.055, 0.066]} color={COLORS.vrVisor} roughness={0.25} />
+        <Box size={[0.15, 0.08, 0.03]} position={[0, 0.055, -0.035]} color="#2a2a30" />
+        {/* Head strap: sides, back and top */}
+        {[-1, 1].map((side) => (
+          <Box key={side} size={[0.012, 0.03, 0.15]} position={[side * 0.092, 0.06, -0.1]} rotation={[0, side * -0.12, 0]} color="#d2d2d8" />
+        ))}
+        <Box size={[0.17, 0.045, 0.02]} position={[0, 0.06, -0.178]} color="#d2d2d8" />
+        <Box size={[0.03, 0.012, 0.19]} position={[0, 0.11, -0.085]} rotation={[0.1, 0, 0]} color="#d2d2d8" />
+      </StaticMerge>
     </group>
   );
 }

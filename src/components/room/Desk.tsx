@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { COLORS, DESK } from "@/config/scene.config";
 import { Box } from "./primitives";
+import { StaticMerge } from "./StaticMerge";
 
 const W = DESK.width;
 const D = DESK.depth;
@@ -26,6 +27,8 @@ export function Desk({ children }: { children?: ReactNode }) {
 
   return (
     <group position={DESK.position}>
+      {/* The desk itself never moves: combined into a few meshes (see StaticMerge) */}
+      <StaticMerge>
       {/* Top */}
       <Box size={[W, 0.03, D]} position={[0, T - 0.015, 0]} color={COLORS.deskTop} roughness={0.6} />
 
@@ -65,6 +68,7 @@ export function Desk({ children }: { children?: ReactNode }) {
       ))}
 
       <UnderDesk />
+      </StaticMerge>
       {children}
     </group>
   );

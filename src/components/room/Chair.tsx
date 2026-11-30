@@ -2,6 +2,7 @@
 
 import { COLORS } from "@/config/scene.config";
 import { Box, Cyl } from "./primitives";
+import { StaticMerge } from "./StaticMerge";
 
 /**
  * Top of the seat cushion, used to place the character.
@@ -14,8 +15,9 @@ export const SEAT_LIFT = SEAT_TOP - 0.5;
 /** Swivel office chair: five-wheel base, armrests, and a jacket over the back. Faces -z. */
 export function Chair() {
   const c = COLORS.chair;
+  // The chair is rigid (it only swivels as a whole), so its parts are combined into a few meshes.
   return (
-    <group>
+    <StaticMerge>
       {/* Five-star base with wheels */}
       {[0, 1, 2, 3, 4].map((i) => {
         const a = (i / 5) * Math.PI * 2 + 0.3;
@@ -51,7 +53,7 @@ export function Chair() {
 
         <Jacket />
       </group>
-    </group>
+    </StaticMerge>
   );
 }
 

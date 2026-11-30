@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { BOUNCE, COLORS, TROPHIES } from "@/config/scene.config";
 import { useRoom } from "../store";
 import { Box } from "./primitives";
+import { StaticMerge } from "./StaticMerge";
 
 /**
  * A small side table with two award shields.
@@ -49,14 +50,16 @@ export function Trophies() {
 
   return (
     <group position={TROPHIES.position}>
-      {/* Side table: same wood and dark metal as the desk */}
-      <Box size={[0.36, 0.025, 0.46]} position={[0, TABLE_TOP - 0.0125, 0]} color={COLORS.deskTop} roughness={0.6} />
-      {[-1, 1].map((x) =>
-        [-1, 1].map((z) => (
-          <Box key={`${x}${z}`} size={[0.025, TABLE_TOP - 0.025, 0.025]} position={[x * 0.16, (TABLE_TOP - 0.025) / 2, z * 0.21]} color={COLORS.deskFrame} roughness={0.75} />
-        )),
-      )}
-      <Box size={[0.32, 0.018, 0.42]} position={[0, 0.14, 0]} color={COLORS.riser} />
+      <StaticMerge>
+        {/* Side table: same wood and dark metal as the desk */}
+        <Box size={[0.36, 0.025, 0.46]} position={[0, TABLE_TOP - 0.0125, 0]} color={COLORS.deskTop} roughness={0.6} />
+        {[-1, 1].map((x) =>
+          [-1, 1].map((z) => (
+            <Box key={`${x}${z}`} size={[0.025, TABLE_TOP - 0.025, 0.025]} position={[x * 0.16, (TABLE_TOP - 0.025) / 2, z * 0.21]} color={COLORS.deskFrame} roughness={0.75} />
+          )),
+        )}
+        <Box size={[0.32, 0.018, 0.42]} position={[0, 0.14, 0]} color={COLORS.riser} />
+      </StaticMerge>
 
       {TROPHIES.awards.map((award, i) => (
         <group

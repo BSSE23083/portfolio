@@ -19,6 +19,7 @@ import { Character } from "./Character";
 import { Lamp } from "./Lamp";
 import { Interactive } from "./Interactive";
 import { Trophies } from "./Trophies";
+import { StaticMerge } from "./StaticMerge";
 
 const damp = THREE.MathUtils.damp;
 
@@ -44,21 +45,27 @@ export function Scene({ lite = false }: { lite?: boolean }) {
       <directionalLight color={lights.fill.color} intensity={lights.fill.intensity} position={lights.fill.position} />
       <Lamp theme={theme} onPull={toggleTheme} lite={lite} />
 
-      <Room theme={theme} />
-      <Curtains />
+      {/* Parts that never move are combined into a few meshes (fewer draw calls, same look) */}
+      <StaticMerge>
+        <Room theme={theme} />
+        <Curtains />
+      </StaticMerge>
       <Trophies />
 
       <Desk>
         {/* On the riser, left to right */}
-        <Speaker position={[-0.53, RISER_TOP, -0.2]} rotation={[0, 0.25, 0]} />
-        <Holder kind="pencils" position={[-0.435, RISER_TOP, -0.19]} />
-        <Speaker size={[0.07, 0.07, 0.07]} position={[-0.31, RISER_TOP, -0.17]} rotation={[0, 0.3, 0]} />
+        <StaticMerge>
+          <Speaker position={[-0.53, RISER_TOP, -0.2]} rotation={[0, 0.25, 0]} />
+          <Holder kind="pencils" position={[-0.435, RISER_TOP, -0.19]} />
+          <Speaker size={[0.07, 0.07, 0.07]} position={[-0.31, RISER_TOP, -0.17]} rotation={[0, 0.3, 0]} />
+          <Speaker position={[0.262, RISER_TOP, -0.2]} rotation={[0, -0.15, 0]} />
+          <Holder kind="brushes" position={[0.35, RISER_TOP, -0.2]} />
+          <Holder kind="pencils" position={[0.385, RISER_TOP, -0.125]} scale={0.55} />
+          <Laptop position={[0.04, DESK_TOP, 0.13]} />
+        </StaticMerge>
         <Interactive id="monitor" labelY={0.56} position={[-0.07, RISER_TOP, -0.2]} rotation={[0, 0.1, 0]}>
           <Monitor />
         </Interactive>
-        <Speaker position={[0.262, RISER_TOP, -0.2]} rotation={[0, -0.15, 0]} />
-        <Holder kind="brushes" position={[0.35, RISER_TOP, -0.2]} />
-        <Holder kind="pencils" position={[0.385, RISER_TOP, -0.125]} scale={0.55} />
         <Interactive id="books" labelY={0.36} position={[0.42, RISER_TOP, -0.2]}>
           <Books pulled={focus === "books"} />
         </Interactive>
@@ -73,7 +80,6 @@ export function Scene({ lite = false }: { lite?: boolean }) {
         <Interactive id="sketchbook" labelY={0.14} position={[-0.33, DESK_TOP, 0.19]} rotation={[0, 0.05, 0]} scale={0.78}>
           <Sketchbook flipping={focus === "sketchbook"} />
         </Interactive>
-        <Laptop position={[0.04, DESK_TOP, 0.13]} />
         <Interactive id="vr" labelY={0.22} position={[0.4, DESK_TOP, 0.13]} rotation={[0, -0.35, 0]}>
           <VRHeadset />
         </Interactive>
@@ -126,7 +132,38 @@ function DevStillCapture() {
     window.addEventListener("capture-still", request);
     return () => window.removeEventListener("capture-still", request);
   }, []);
+  // Development only: the "measure-perf" event logs draw calls, triangles and CPU time over the next 60 frames.
+  const perf = useRef<{ frames: number; start: number; cpu: number; calls: number; tris: number } | null>(null);
+  useEffect(() => {
+    const begin = () => {
+      gl.info.autoReset = false;
+      perf.current = { frames: 0, start: 0, cpu: 0, calls: 0, tris: 0 };
+    };
+    window.addEventListener("measure-perf", begin);
+    return () => window.removeEventListener("measure-perf", begin);
+  }, [gl]);
   useFrame(() => {
+    if (!perf.current) return;
+    gl.info.reset();
+    perf.current.start = performance.now();
+  }, -100);
+  useFrame(() => {
+    const p = perf.current;
+    if (p) {
+      p.frames++;
+      p.cpu += performance.now() - p.start;
+      p.calls += gl.info.render.calls;
+      p.tris += gl.info.render.triangles;
+      if (p.frames >= 60) {
+        console.info(
+          `perf: ${(p.calls / p.frames).toFixed(0)} draw calls/frame, ${(p.tris / p.frames / 1000).toFixed(0)}k triangles/frame, ` +
+            `${(p.cpu / p.frames).toFixed(2)} ms CPU/frame, ${gl.info.programs?.length} shader programs, ` +
+            `${gl.info.memory.geometries} geometries, ${gl.info.memory.textures} textures`,
+        );
+        gl.info.autoReset = true;
+        perf.current = null;
+      }
+    }
     if (!wanted.current) return;
     wanted.current = false;
     const dataUrl = gl.domElement.toDataURL("image/jpeg", 0.86);
