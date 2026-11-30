@@ -25,6 +25,7 @@ Where this file and the original brief disagree, this file wins.
 
 ## Revision 7 (2026-11-16)
 
+- **Click outside to close:** while a screen is open, a click anywhere outside its window (the margin beside cream windows, the room between the About panels, around the Contact card) closes it and flies back to the desk. Full-screen pages have no outside; their back button and Escape still work.
 - Screen pop-up delay is 0.9s (`CAMERA.screenDelay`, counted from the click): with the 0.6s slide it lands just as the 1.5s camera move ends.
 - VR headset screen reads "Currently working on my FYP HEHE".
 - Room shadows: Abdul rejected variance (blurred) shadows. Keep the default PCF shadows with `SHADOWS.spread` near 1. This three.js version dithers PCF edges with per-pixel noise, so a larger radius (it was 5) looks grainy / "sketchy".

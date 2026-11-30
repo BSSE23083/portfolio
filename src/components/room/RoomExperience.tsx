@@ -257,6 +257,10 @@ export default function RoomExperience() {
         </div>
       )}
 
+      {/* While a screen is open, clicking anywhere outside it closes it and flies back to the desk.
+          (This layer sits under the windows; Escape does the same from the keyboard.) */}
+      {screenOpen && <div aria-hidden className="absolute inset-0 z-[15]" onClick={close} />}
+
       {/* About: heading above him, text either side (wide screens) */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 top-24 z-20 hidden lg:block">
         <h2 className={`rise font-heading absolute inset-x-0 top-2 text-center text-4xl text-[var(--cream)] [text-shadow:0_3px_0_#111] ${screenOpen && isAbout ? "is-open" : ""}`}>
@@ -288,6 +292,10 @@ export default function RoomExperience() {
         role="dialog"
         aria-label={shownInfo?.section}
         aria-hidden={!screenOpen}
+        // The empty margin beside a cream window belongs to this layer: a click there counts as "outside".
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
       >
         {frameless && shownScreen ? (
           <>
