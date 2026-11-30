@@ -6,6 +6,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { CAMERA } from "@/config/scene.config";
 import { OBJECTS, TOUR, type ObjectId } from "@/config/objects";
 import { ABOUT } from "@/content/about";
+import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
 import { AboutLeft, AboutRight, ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
@@ -56,7 +57,31 @@ export default function RoomExperience() {
     else setLite(window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768);
   }, []);
 
-  // After a click: camera flies in, pauses on the object, then the screen pops up.
+  // Once the room is showing, quietly download every portfolio image in the background (a few at a time, low priority),
+  // so screens open with their pictures already there. Skipped when the visitor has turned on data saver.
+  useEffect(() => {
+    if (!ready) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+    const urls = [...Object.keys(imageSizes).map((name) => `/images/${name}.webp`), "/title-mixed-media.png"];
+    let cancelled = false;
+    let index = 0;
+    const next = () => {
+      if (cancelled || index >= urls.length) return;
+      const img = new Image();
+      img.decoding = "async";
+      (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = "low";
+      img.onload = img.onerror = () => next();
+      img.src = urls[index++];
+    };
+    const start = setTimeout(() => [0, 1, 2].forEach(next), 1500); // after the room's first frames
+    return () => {
+      cancelled = true;
+      clearTimeout(start);
+    };
+  }, [ready]);
+
+  // After a click: the camera flies in and the object's screen slides up (after CAMERA.screenDelay).
   useEffect(() => {
     setScreenOpen(false);
     if (!focus) return;
@@ -64,8 +89,7 @@ export default function RoomExperience() {
     setShown(focus);
     setPage(0);
     if (focusSource !== "click" || !OBJECTS[focus].screen) return;
-    const wait = (CAMERA.flyDuration + CAMERA.screenDelay) * 1000;
-    const timer = setTimeout(() => setScreenOpen(true), wait);
+    const timer = setTimeout(() => setScreenOpen(true), CAMERA.screenDelay * 1000);
     return () => clearTimeout(timer);
   }, [focus, focusSource]);
 

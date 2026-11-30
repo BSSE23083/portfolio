@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { ScreenId } from "@/config/objects";
 import { ABOUT, CONTACT } from "@/content/about";
 import sizes from "@/content/image-sizes.json";
+import { SiteImage } from "./SiteImage";
 
 /**
  * The content of each pop-up screen, laid out like Abdul's Figma file.
@@ -13,7 +14,7 @@ type ImageName = keyof typeof sizes;
 function Shot({ name, alt, className = "" }: { name: ImageName; alt: string; className?: string }) {
   const [width, height] = sizes[name];
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/images/${name}.webp`} alt={alt} width={width} height={height} loading="lazy" decoding="async" className={`block h-auto w-full ${className}`} />;
+  return <SiteImage src={`/images/${name}.webp`} alt={alt} width={width} height={height} className={`block h-auto w-full ${className}`} />;
 }
 
 /** Images side by side at one shared height, filling the width exactly (no ragged edges). */
@@ -25,7 +26,7 @@ function JustifiedRow({ images }: { images: [ImageName, string][] }) {
         return (
           <div key={name} style={{ flex: width / height, aspectRatio: `${width} / ${height}` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/images/${name}.webp`} alt={alt} loading="lazy" />
+            <SiteImage src={`/images/${name}.webp`} alt={alt} />
           </div>
         );
       })}
@@ -112,7 +113,7 @@ function MixedMediaPage() {
       <div className="mx-auto w-[min(72%,30rem)]">
         <h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/title-mixed-media.png" alt="Mixed Media" className="block w-full" />
+          <SiteImage src="/title-mixed-media.png" alt="Mixed Media" className="block w-full" />
         </h2>
         <svg viewBox="0 0 300 22" className="-mt-[4%] block w-full" aria-hidden fill="none" stroke="#b8402f" strokeWidth="1.3" strokeLinecap="round">
           <path d="M12 9 C 80 3, 200 2, 290 7 C 200 8, 90 10, 20 15 C 100 11, 210 11, 284 13 C 190 15, 100 17, 40 19" />
@@ -141,9 +142,9 @@ function MixedMediaPage() {
         <div className="grid items-center gap-10 pr-[6%] md:gap-16 md:grid-cols-[44%_1fr]">
           <div className="paper-note mx-[6%] md:-ml-[5%] md:mr-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/texture-tape.webp" alt="" className="tape -right-[10%] -top-[4%] rotate-[14deg]" />
+            <SiteImage src="/images/texture-tape.webp" alt="" className="tape -right-[10%] -top-[4%] rotate-[14deg]" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/texture-tape.webp" alt="" className="tape -bottom-[5%] -right-[8%] rotate-[24deg]" />
+            <SiteImage src="/images/texture-tape.webp" alt="" className="tape -bottom-[5%] -right-[8%] rotate-[24deg]" />
             <p className="paper-text">
               If sketching is the logic, oil painting is the atmosphere. I&apos;m drawn to the slow, meditative process of
               layering pigments and building texture over time. It allows me to step away from the pixel-perfect world and
@@ -192,7 +193,7 @@ function IllustrationsPage() {
       <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-3">
         {ILLUSTRATIONS.map(([name, alt]) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={name} src={`/images/${name}.webp`} alt={alt} loading="lazy" className="block aspect-[3/4] w-full object-cover" />
+          <SiteImage key={name} src={`/images/${name}.webp`} alt={alt} className="block aspect-[3/4] w-full object-cover" />
         ))}
       </div>
     </div>
@@ -240,7 +241,7 @@ function LogofolioPage() {
         {LOGOS.map(([name, alt]) => (
           <div key={name} className="logo-cell">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/images/${name}.webp`} alt={alt} loading="lazy" />
+            <SiteImage src={`/images/${name}.webp`} alt={alt} />
           </div>
         ))}
       </div>
@@ -301,7 +302,7 @@ function SocialPage() {
         <div className="mx-auto mt-12 grid max-w-[48rem] grid-cols-3 gap-3 md:gap-6">
           {GOURMET.map(([name, alt]) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={name} src={`/images/${name}.webp`} alt={`Gourmet Furnishers social post: ${alt}`} loading="lazy" className="block aspect-[4/5] w-full object-cover" />
+            <SiteImage key={name} src={`/images/${name}.webp`} alt={`Gourmet Furnishers social post: ${alt}`} className="block aspect-[4/5] w-full object-cover" />
           ))}
         </div>
       </div>

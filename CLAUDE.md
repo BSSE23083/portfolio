@@ -11,6 +11,7 @@ Where this file and the original brief disagree, this file wins.
 - **Phone camera:** `CAMERA.overviewPortrait` (closer, fov 50) on portrait screens instead of widening the lens; zoomed-in stops still widen so objects fit. The lens eases instead of jumping.
 - **Day / night** is one round icon button (sun / moon, `.icon-button`) at the bottom right of the home screen on all screen sizes; it replaced the text item in the desktop Explore dots and the phone menu. The room layer uses `overflow-clip` so focusing a button can never scroll it.
 - Phone header sizes: logo 44px tall, "Portfolio" title 3.4rem tall.
+- **Images:** screens use `SiteImage` (loads immediately, retries up to 3 times). Never use `loading="lazy"` inside the screens: they scroll in their own panel and Safari never starts lazy images there. After the room loads, every image in `image-sizes.json` is pre-downloaded in the background (3 at a time, low priority, skipped on data saver). `/images/*` is cached by browsers for a week (`next.config.ts`); give a replaced image a new file name.
 - **Phone performance:** resolution starts at up to 1.75x on phones (sharper) and steps down to 1.25x, then to lite mode, if the frame rate drops (`PerformanceMonitor` in `RoomExperience.tsx`). `viewportFit: "cover"` in `layout.tsx` enables safe-area insets.
 
 ## Revision 8 (2026-11-16): phones
@@ -24,7 +25,7 @@ Where this file and the original brief disagree, this file wins.
 
 ## Revision 7 (2026-11-16)
 
-- Screen pop-up delay is 0.5s (`CAMERA.screenDelay`).
+- Screen pop-up delay is 0 (`CAMERA.screenDelay`, counted from the click): the screen slides up straight away while the camera flies in behind it.
 - VR headset screen reads "Currently working on my FYP HEHE".
 - Room shadows: Abdul rejected variance (blurred) shadows. Keep the default PCF shadows with `SHADOWS.spread` near 1. This three.js version dithers PCF edges with per-pixel noise, so a larger radius (it was 5) looks grainy / "sketchy".
 - Character fit (2026-11-30): seat raised to 58 cm (`SEAT_TOP` / `SEAT_LIFT` in `Chair.tsx`; gas lift, backrest, armrests, jacket and his shins follow), forearms tilted (`FOREARM` 1.5) so hands rest on the laptop above the 75 cm desk, thighs slope down to clear the desk's front rail. `normalBias` is 0.004 (0.02 detached small shadows); curtains receive but don't cast shadows. Dev-only `measure-scene` event logs mesh bounds by color to the console for clipping checks.

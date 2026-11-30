@@ -117,8 +117,11 @@ export const CAMERA = {
   dragLimit: 0.3,
   /** Seconds for the camera to fly to an object. */
   flyDuration: 1.5,
-  /** Seconds to wait on the object, after the camera arrives, before its screen pops up. */
-  screenDelay: 0.5,
+  /**
+   * Seconds between clicking an object and its screen sliding up.
+   * 0 = straight away (the camera still flies in behind it). Set it to flyDuration to wait for the camera.
+   */
+  screenDelay: 0,
 };
 
 export const COLORS = {
