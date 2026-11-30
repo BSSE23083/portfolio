@@ -149,7 +149,8 @@ export default function RoomExperience() {
   const frameless = Boolean(shownScreen?.frameless);
 
   return (
-    <div className="fixed inset-0 overflow-hidden">
+    // overflow-clip (not hidden): this layer can never be scrolled, not even when a button inside it gets focus.
+    <div className="fixed inset-0 overflow-clip">
       {still ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src="/room-still.jpg" alt="Abdul at his desk under a warm lamp" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />
@@ -194,13 +195,13 @@ export default function RoomExperience() {
         {/* Phones: a soft fade at the top keeps the "Portfolio" title readable over the lamp cord and curtain rod */}
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[rgba(6,7,12,0.85)] to-transparent md:hidden" />
         {/* Phones: at the bottom, clear of the home bar. Wide screens: left, just below the middle. */}
-        <div className="absolute inset-x-6 bottom-[calc(2.25rem+env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-auto md:left-16 md:top-[54%] md:-translate-y-1/2">
+        <div className="absolute left-6 right-20 bottom-[calc(2.25rem+env(safe-area-inset-bottom))] md:right-auto md:bottom-auto md:left-16 md:top-[54%] md:-translate-y-1/2">
           <h1 className="font-heading text-[clamp(3.25rem,6.6vw,6rem)] leading-none text-[var(--cream)]">Hello</h1>
           <p className="mt-1 text-[clamp(1.2rem,2.1vw,1.9rem)] leading-tight text-[var(--cream)] md:mt-2">I&apos;m Abdul Samad</p>
           {/* Phones only: the hint sits with the greeting instead of floating on the room */}
           <p className={`text-small mt-5 flex items-center gap-2 text-[var(--cream)] transition-opacity duration-700 md:hidden ${touched || !ready ? "opacity-0" : "opacity-60"}`}>
             <span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--red)]" />
-            Tap around my desk · swipe for a tour
+            Tap the desk · swipe for a tour
           </p>
         </div>
       </div>
@@ -310,11 +311,30 @@ export default function RoomExperience() {
             <span className="room-menu-text">{OBJECTS[id].section}</span>
           </button>
         ))}
-        <button onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "day" : "night"} (lamp pull cord)`} className="room-menu-item">
-          <span className="room-menu-dot" />
-          <span className="room-menu-text">{theme === "dark" ? "Day mode" : "Night mode"}</span>
-        </button>
       </nav>
+
+      {/* Day / night: one icon button, bottom right of the home screen (same as pulling the lamp cord) */}
+      <button
+        onClick={toggleTheme}
+        aria-label={theme === "dark" ? "Switch to day" : "Switch to night"}
+        title={theme === "dark" ? "Day mode" : "Night mode"}
+        className={`icon-button absolute bottom-[calc(2.25rem+env(safe-area-inset-bottom))] right-6 z-10 transition-opacity duration-500 md:bottom-8 md:right-6 ${
+          focus || !ready ? "pointer-events-none opacity-0" : "opacity-100"
+        }`}
+      >
+        {theme === "dark" ? (
+          // Sun: tap for day
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none" />
+            <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+          </svg>
+        ) : (
+          // Moon: tap for night
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden fill="currentColor">
+            <path d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8Z" />
+          </svg>
+        )}
+      </button>
     </div>
   );
 }

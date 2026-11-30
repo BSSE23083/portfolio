@@ -9,6 +9,8 @@ Where this file and the original brief disagree, this file wins.
 - **Phone menu:** a cream card under the header listing every section in tour order (numbered) plus a day/night button. It replaces the horizontal swipe bar of Explore buttons, which is now desktop-only.
 - **Phone home:** "Hello / I'm Abdul Samad" at the bottom (2.25rem above the safe area) with a bottom fade; the tap/swipe hint sits under it. A soft top fade keeps the title readable.
 - **Phone camera:** `CAMERA.overviewPortrait` (closer, fov 50) on portrait screens instead of widening the lens; zoomed-in stops still widen so objects fit. The lens eases instead of jumping.
+- **Day / night** is one round icon button (sun / moon, `.icon-button`) at the bottom right of the home screen on all screen sizes; it replaced the text item in the desktop Explore dots and the phone menu. The room layer uses `overflow-clip` so focusing a button can never scroll it.
+- Phone header sizes: logo 44px tall, "Portfolio" title 3.4rem tall.
 - **Phone performance:** resolution starts at up to 1.75x on phones (sharper) and steps down to 1.25x, then to lite mode, if the frame rate drops (`PerformanceMonitor` in `RoomExperience.tsx`). `viewportFit: "cover"` in `layout.tsx` enables safe-area insets.
 
 ## Revision 8 (2026-11-16): phones

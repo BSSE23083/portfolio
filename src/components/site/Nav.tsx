@@ -14,8 +14,6 @@ const BUTTONS: { label: string; target: ObjectId }[] = [
 export function Nav() {
   const focus = useRoom((s) => s.focus);
   const setFocus = useRoom((s) => s.setFocus);
-  const theme = useRoom((s) => s.theme);
-  const toggleTheme = useRoom((s) => s.toggleTheme);
   const [menuOpen, setMenuOpen] = useState(false);
   const hidden = focus !== null;
 
@@ -69,14 +67,14 @@ export function Nav() {
         </div>
 
         {/* Phones: logo left, "Portfolio" title centered, menu button right */}
-        <div className={`grid grid-cols-[2.75rem_1fr_2.75rem] items-center md:hidden ${hidden ? "pointer-events-none" : "pointer-events-auto"}`}>
-          <button onClick={() => setFocus(null)} aria-label="Back to the desk (home)" className="grid h-11 w-11 place-items-center">
+        <div className={`grid grid-cols-[3rem_1fr_3rem] items-center md:hidden ${hidden ? "pointer-events-none" : "pointer-events-auto"}`}>
+          <button onClick={() => setFocus(null)} aria-label="Back to the desk (home)" className="grid h-12 w-12 place-items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-cream.png" alt="Abdul Samad Sohail logo" className="h-8 w-auto opacity-90" />
+            <img src="/logo-cream.png" alt="Abdul Samad Sohail logo" className="h-11 w-auto" />
           </button>
           <div className="flex justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/wordmark-portfolio-cream.png" alt="Portfolio" className="h-11 w-auto" />
+            <img src="/wordmark-portfolio-cream.png" alt="Portfolio" className="h-[3.4rem] w-auto" />
           </div>
           <button
             onClick={() => setMenuOpen((open) => !open)}
@@ -92,7 +90,7 @@ export function Nav() {
         </div>
       </header>
 
-      {/* Phone menu: every section in the room, plus day / night */}
+      {/* Phone menu: every section in the room (day / night is the round button on the home screen) */}
       <div className={`phone-menu-backdrop md:hidden ${menuOpen ? "is-open" : ""}`} onClick={() => setMenuOpen(false)} aria-hidden />
       <nav id="phone-menu" aria-label="Sections" className={`phone-menu md:hidden ${menuOpen ? "is-open" : ""}`} aria-hidden={!menuOpen}>
         <ul>
@@ -106,16 +104,6 @@ export function Nav() {
             </li>
           ))}
         </ul>
-        <button
-          onClick={() => {
-            toggleTheme();
-            setMenuOpen(false);
-          }}
-          tabIndex={menuOpen ? 0 : -1}
-          className="phone-menu-theme"
-        >
-          {theme === "dark" ? "☀ Day mode" : "☾ Night mode"}
-        </button>
       </nav>
     </>
   );
