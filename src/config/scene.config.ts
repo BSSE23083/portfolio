@@ -107,9 +107,9 @@ export const CAMERA = {
    * desk lands in the upper-middle and the "Hello" text has room at the bottom.
    */
   overviewPortrait: {
-    position: [-3.98, 1.74, 3.24] as Vec3,
-    target: [-0.68, 0.55, 0.75] as Vec3,
-    fov: 50,
+    position: [-4.27, 1.87, 3.93] as Vec3,
+    target: [-0.58, 0.55, 1.15] as Vec3,
+    fov: 58,
   },
   /** How far the view turns with the mouse (subtle parallax, radians). */
   parallax: 0.035,
