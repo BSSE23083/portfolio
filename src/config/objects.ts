@@ -81,4 +81,4 @@ export const OBJECTS: Record<ObjectId, RoomObject> = {
 };
 
 /** Order of the scroll tour. After the last stop, scrolling on returns to the desk. */
-export const TOUR: ObjectId[] = ["monitor", "vr", "sketchbook", "camera", "books", "phone", "character"];
+export const TOUR: ObjectId[] = ["character", "monitor", "books", "sketchbook", "camera", "vr", "phone"];

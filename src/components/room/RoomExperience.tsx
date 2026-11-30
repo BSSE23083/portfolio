@@ -12,7 +12,7 @@ import { Window } from "../screens/Window";
 import { Scene } from "./Scene";
 
 /** Objects listed in the on-screen "Explore" menu (also the keyboard / screen reader route into the room). */
-const MENU: ObjectId[] = ["monitor", "vr", "sketchbook", "camera", "books", "phone", "character"];
+const MENU: ObjectId[] = TOUR; // same order as the scroll tour
 
 /**
  * The home page: only the 3D room.

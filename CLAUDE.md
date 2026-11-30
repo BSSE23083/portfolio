@@ -52,7 +52,7 @@ Where this file and the original brief disagree, this file wins.
 - Multi-page screens use page buttons under the window title bar (`pages` in `Screens.tsx`).
 - Pop-up sits lower so there is clear space under the navbar (`.sheet` inset in globals.css).
 - Home text: left side, vertically just below the middle, tight line spacing. Overview camera sits further left and higher so the VR headset is visible.
-- Scroll tour goes through all seven objects, then returns to the desk.
+- Scroll tour order (2026-11-30): About me, User Interface, Logos/Packaging/Social, Mixed Media, Generative AI, Game Design, Contact; then back to the desk. The Explore dots use the same order (`TOUR` in `objects.ts`).
 - Abdul wants good design judgment applied, not just literal instructions.
 
 ## Revision 2 (2026-11-16): these decisions override anything below that conflicts
