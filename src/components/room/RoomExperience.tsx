@@ -104,7 +104,8 @@ export default function RoomExperience() {
       setPaused(false);
       return;
     }
-    const timer = setTimeout(() => setPaused(true), 700);
+    // Wait until the camera has arrived (so returning to the desk starts from the object), then stop drawing.
+    const timer = setTimeout(() => setPaused(true), (CAMERA.flyDuration + 0.2) * 1000);
     return () => clearTimeout(timer);
   }, [covers]);
 

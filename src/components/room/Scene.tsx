@@ -132,6 +132,42 @@ function DevStillCapture() {
     window.addEventListener("capture-still", request);
     return () => window.removeEventListener("capture-still", request);
   }, []);
+  // Development only: the "trace-zoom" event logs, frame by frame, how large the selected object appears
+  // (1 / (distance × tan(fov/2))). During a fly-in it should only grow; a dip means a zoom-out glitch.
+  const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
+  // It starts by itself whenever the camera flies to an object; "trace-zoom" is kept for manual use.
+  const zoomTrace = useRef<{ id: string; values: number[]; start: number } | null>(null);
+  const lastFocus = useRef<string | null>(null);
+  useEffect(() => {
+    const begin = () => (zoomTrace.current = { id: "manual", values: [], start: performance.now() });
+    window.addEventListener("trace-zoom", begin);
+    return () => window.removeEventListener("trace-zoom", begin);
+  }, []);
+  useFrame(() => {
+    const focus = useRoom.getState().focus;
+    if (focus !== lastFocus.current) {
+      lastFocus.current = focus;
+      zoomTrace.current = focus ? { id: focus, values: [], start: performance.now() } : null;
+    }
+    const trace = zoomTrace.current;
+    const stop = focus ? OBJECTS[focus].camera : null;
+    if (!trace || !stop) return;
+    const distance = camera.position.distanceTo(new THREE.Vector3(...stop.target));
+    trace.values.push(1 / (distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
+    if (performance.now() - trace.start > (CAMERA.flyDuration + 0.2) * 1000) {
+      // Worst moment where the object looked smaller than it already had: 0% = it only ever grew.
+      let peak = trace.values[0];
+      let worst = 0;
+      for (const v of trace.values) {
+        peak = Math.max(peak, v);
+        worst = Math.max(worst, 1 - v / peak);
+      }
+      const v = trace.values;
+      console.info(`zoom-trace ${trace.id}: ${v[0].toFixed(2)} -> ${v[v.length - 1].toFixed(2)} in ${v.length} frames, worst shrink ${(worst * 100).toFixed(1)}%`);
+      zoomTrace.current = null;
+    }
+  });
+
   // Development only: the "measure-perf" event logs draw calls, triangles and CPU time over the next 60 frames.
   const perf = useRef<{ frames: number; start: number; cpu: number; calls: number; tris: number } | null>(null);
   useEffect(() => {
@@ -212,7 +248,10 @@ function CameraRig() {
   const rig = useRef({
     position: new THREE.Vector3(...CAMERA.overview.position),
     target: new THREE.Vector3(...CAMERA.overview.target),
+    /** Lens angle on narrow screens. Animated together with the camera so a fly-in only ever zooms in. */
+    lens: { fov: CAMERA.fov },
   });
+  const firstMove = useRef(true);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0, yawNow: 0, pitchNow: 0 });
   const focused = useRef(false);
 
@@ -230,7 +269,30 @@ function CameraRig() {
     const options = { duration: CAMERA.flyDuration, ease: "power3.inOut", overwrite: true };
     gsap.to(rig.current.position, { x: px, y: py, z: pz, ...options });
     gsap.to(rig.current.target, { x: tx, y: ty, z: tz, ...options });
-  }, [focus, portrait]);
+
+    // Lens for narrow screens (wide screens always use CAMERA.fov).
+    // Close-ups want a wider lens so the object fits a phone's narrow width, but widening the lens makes things
+    // look smaller. So the lens may only widen as much as the camera's approach makes up for: the view then
+    // only ever zooms in. (Before, the lens changed first and on its own timer: a zoom out, then in.)
+    const aspect = size.width / size.height;
+    const widened = Math.min(74, CAMERA.fov * (1.2 / aspect) * 0.95);
+    let fov = focus ? widened : portrait ? CAMERA.overviewPortrait.fov : widened;
+    if (focus) {
+      const target = new THREE.Vector3(tx, ty, tz);
+      const startDistance = camera.position.distanceTo(target);
+      const endDistance = new THREE.Vector3(px, py, pz).distanceTo(target);
+      const startTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      // Keeps apparent size growing from the very first frame to the last (camera and lens share one curve).
+      const maxTan = endDistance < startDistance ? startTan * (2 - endDistance / startDistance) : startTan;
+      fov = Math.min(fov, THREE.MathUtils.radToDeg(2 * Math.atan(maxTan)));
+    }
+    if (firstMove.current) {
+      firstMove.current = false;
+      rig.current.lens.fov = fov; // no lens animation on page load
+    } else {
+      gsap.to(rig.current.lens, { fov, ...options });
+    }
+  }, [focus, portrait, size.width, size.height, camera]);
 
   // Drag to rotate a little (limited so the composition never breaks).
   useEffect(() => {
@@ -266,12 +328,9 @@ function CameraRig() {
   const spherical = useRef(new THREE.Spherical());
 
   useFrame((state, dt) => {
-    // Lens: normal on wide screens. On a phone's home view, a moderate lens with the closer portrait framing
-    // (so the room fills the screen); zoomed in on an object, a wider lens so the whole object fits the narrow screen.
+    // Lens: CAMERA.fov on wide screens; on narrow screens the animated value set in the fly-to effect above.
     const aspect = size.width / size.height;
-    const widened = Math.min(74, CAMERA.fov * (1.2 / aspect) * 0.95);
-    const fovTarget = aspect >= 1.2 ? CAMERA.fov : portrait && !focused.current ? CAMERA.overviewPortrait.fov : widened;
-    const fov = damp(camera.fov, fovTarget, 3, dt); // eases with the camera move instead of jumping
+    const fov = aspect >= 1.2 ? CAMERA.fov : rig.current.lens.fov;
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
