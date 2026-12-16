@@ -37,6 +37,7 @@ export function Nav() {
     <>
       <header
         aria-hidden={hidden}
+        inert={hidden}
         className={`pointer-events-none fixed inset-x-0 top-3 z-40 px-3 transition-[transform,opacity] duration-500 md:top-4 md:px-6 ${
           hidden ? "-translate-y-[160%] opacity-0" : ""
         }`}
@@ -92,7 +93,7 @@ export function Nav() {
 
       {/* Phone menu: every section in the room (day / night is the round button on the home screen) */}
       <div className={`phone-menu-backdrop md:hidden ${menuOpen ? "is-open" : ""}`} onClick={() => setMenuOpen(false)} aria-hidden />
-      <nav id="phone-menu" aria-label="Sections" className={`phone-menu md:hidden ${menuOpen ? "is-open" : ""}`} aria-hidden={!menuOpen}>
+      <nav id="phone-menu" aria-label="Sections" className={`phone-menu md:hidden ${menuOpen ? "is-open" : ""}`} aria-hidden={!menuOpen} inert={!menuOpen}>
         <ul>
           {TOUR.map((id, i) => (
             <li key={id}>

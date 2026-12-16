@@ -5,6 +5,8 @@ Where this file and the original brief disagree, this file wins.
 
 ## Revision 13 (2026-12-16)
 
+- **Switching sections:** the next section's content goes into the screen only after the previous one has fully disappeared (`prepare` in `RoomExperience.tsx`); every visit opens fresh at the top (`visit`); scrolling is ignored while the camera flies to a clicked object; `.sheet.is-full` needs its solid background or the room flashes through between pages. Hidden controls are `inert`.
+- **Hair:** full and swept to one side, thick sides (`LOCKS` in `Character.tsx`). Abdul rejected the fade.
 - **Experience window:** current roles as two cards, earlier ones as a list. Abdul rejected the Gantt-style bars.
 - **The character is round and smooth** (Abdul's request: round face and arms): sphere head with hair, eyes and a small smile, tube arms, hands with fingers, soft torso, legs and shoes, built from `Ball`, `Pill` and `SoftBox` (`primitives.tsx`). The room itself stays angular. Keep his overall measurements: the seat, desk and laptop clearances depend on them.
 

@@ -216,6 +216,7 @@ body {
 /* Dark screens open edge to edge with no window frame: just the work on black. */
 .sheet.is-full {
   inset: 0;
+  background: #0b0b0b; /* so the room never shows through while the pages switch */
 }
 .fullscreen {
   height: 100%;
@@ -1520,4 +1521,5 @@ body {
     animation: none;
   }
 }
+
 

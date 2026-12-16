@@ -134,16 +134,7 @@ function Head() {
     <group position={[0, HEAD_Y, 0]}>
       <Ball size={HEAD} color={COLORS.skin} />
 
-      {/* Hair: a cap tipped back, so it is high at the forehead and low at the neck */}
-      <mesh scale={[0.124, 0.136, 0.127]} rotation={[0.82, 0, 0]} castShadow receiveShadow>
-        <sphereGeometry args={[1, 36, 24, 0, Math.PI * 2, 0, 1.66]} />
-        <meshStandardMaterial color={COLORS.hair} roughness={0.6} side={THREE.DoubleSide} />
-      </mesh>
-      {/* Volume on top, swept to one side */}
-      <Ball size={[0.098, 0.04, 0.09]} position={[0.004, 0.11, 0.012]} rotation={[0.1, 0, 0.06]} color={COLORS.hair} roughness={0.6} />
-      <Ball size={[0.052, 0.032, 0.04]} position={[-0.042, 0.101, -0.066]} rotation={[0.35, 0.35, 0.35]} color={COLORS.hair} roughness={0.6} />
-      <Ball size={[0.058, 0.034, 0.042]} position={[0.018, 0.108, -0.072]} rotation={[0.35, -0.1, 0.12]} color={COLORS.hair} roughness={0.6} />
-      <Ball size={[0.04, 0.028, 0.036]} position={[0.064, 0.094, -0.056]} rotation={[0.3, -0.5, -0.4]} color={COLORS.hair} roughness={0.6} />
+      <Hair />
 
       {/* Ears, nose, eyes and a small smile */}
       {[-1, 1].map((side) => (
@@ -160,6 +151,39 @@ function Head() {
 
       <Glasses />
     </group>
+  );
+}
+
+/** Locks of hair: size, position, rotation. They break up the smooth cap into full, wavy hair. */
+const LOCKS: [[number, number, number], [number, number, number], [number, number, number]][] = [
+  // Swept fringe: long locks from the parting (his left), all combed the same way and lifted off the forehead
+  [[0.052, 0.027, 0.05], [0.064, 0.099, -0.064], [0.35, -0.5, -0.5]],
+  [[0.076, 0.03, 0.046], [0.008, 0.108, -0.088], [0.4, 0.05, 0.16]],
+  [[0.066, 0.027, 0.046], [-0.046, 0.094, -0.078], [0.4, 0.45, 0.42]],
+  // Full on top, combed over in the same direction
+  [[0.094, 0.036, 0.062], [-0.006, 0.128, -0.04], [0.15, 0.15, 0.12]],
+  [[0.1, 0.04, 0.082], [0, 0.12, 0.016], [-0.1, 0, 0.04]],
+  // Sides: as thick as the top, down to the ears and smooth towards the back
+  [[0.034, 0.056, 0.06], [0.098, 0.056, -0.012], [0.15, 0, 0.2]],
+  [[0.034, 0.056, 0.06], [-0.098, 0.056, -0.012], [0.15, 0, -0.2]],
+  [[0.05, 0.088, 0.078], [0.084, 0.03, 0.05], [0, 0, 0.06]],
+  [[0.05, 0.088, 0.078], [-0.084, 0.03, 0.05], [0, 0, -0.06]],
+  // Back, down to the neck
+  [[0.1, 0.085, 0.056], [0, -0.03, 0.083], [-0.25, 0, 0]],
+];
+
+function Hair() {
+  return (
+    <>
+      {/* The cap is tipped back: high at the forehead, low at the neck */}
+      <mesh scale={[0.127, 0.138, 0.131]} rotation={[0.7, 0, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[1, 36, 24, 0, Math.PI * 2, 0, 1.7]} />
+        <meshStandardMaterial color={COLORS.hair} roughness={0.6} side={THREE.DoubleSide} />
+      </mesh>
+      {LOCKS.map(([size, position, rotation], i) => (
+        <Ball key={i} size={size} position={position} rotation={rotation} color={COLORS.hair} roughness={0.6} />
+      ))}
+    </>
   );
 }
 

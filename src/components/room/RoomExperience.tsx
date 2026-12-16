@@ -35,7 +35,10 @@ export default function RoomExperience() {
   const [dpr, setDpr] = useState(1.5);
   const [still, setStill] = useState(false); // true when the device cannot run the 3D room
   const [page, setPage] = useState(0); // which page of a multi-page screen (the books) is showing
+  const [visit, setVisit] = useState(0); // goes up with every visit, so a section always opens fresh (top of the page)
   const screenOpenRef = useRef(false);
+  const sheet = useRef<HTMLDivElement>(null);
+  const showTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const focus = useRoom((s) => s.focus);
   const focusSource = useRoom((s) => s.focusSource);
@@ -87,17 +90,37 @@ export default function RoomExperience() {
     };
   }, [ready]);
 
+  /** Puts a section's content into the (closed) screen. */
+  const show = useCallback((id: ObjectId) => {
+    clearTimeout(showTimer.current);
+    setShown(id);
+    setPage(0);
+    setVisit((v) => v + 1);
+  }, []);
+
   // After a click: the camera flies in and the object's screen opens (after CAMERA.screenDelay).
   useEffect(() => {
     setScreenOpen(false);
     if (!focus) return;
     setTouched(true);
-    setShown(focus);
-    setPage(0);
-    if (focusSource !== "click" || !OBJECTS[focus].screen) return;
-    const timer = setTimeout(() => setScreenOpen(true), CAMERA.screenDelay * 1000);
-    return () => clearTimeout(timer);
-  }, [focus, focusSource, setScreenOpen]);
+    const opensAt = performance.now() + CAMERA.screenDelay * 1000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const prepare = () => {
+      // If another screen is still closing, let it disappear first: its content must not change while it can be seen.
+      if (sheet.current && getComputedStyle(sheet.current).visibility === "visible") {
+        showTimer.current = setTimeout(prepare, 30);
+        return;
+      }
+      show(focus);
+      if (focusSource !== "click" || !OBJECTS[focus].screen) return;
+      timer = setTimeout(() => setScreenOpen(true), Math.max(50, opensAt - performance.now()));
+    };
+    prepare();
+    return () => {
+      clearTimeout(showTimer.current);
+      clearTimeout(timer);
+    };
+  }, [focus, focusSource, setScreenOpen, show]);
 
   useEffect(() => {
     screenOpenRef.current = screenOpen;
@@ -120,7 +143,9 @@ export default function RoomExperience() {
   // Scroll / swipe = guided tour through the desk.
   const step = useCallback(
     (direction: 1 | -1) => {
-      const current = useRoom.getState().focus;
+      const { focus: current, focusSource: source } = useRoom.getState();
+      // On the way to a clicked object: its screen is about to open, so scrolling must not lead somewhere else.
+      if (current && source === "click") return;
       const index = current ? TOUR.indexOf(current) + 1 : 0; // 0 = overview
       let next = index + direction;
       if (next > TOUR.length) next = 0; // past the last stop: back to the desk
@@ -171,6 +196,13 @@ export default function RoomExperience() {
   }, [step, setFocus]);
 
   const close = () => setFocus(null);
+  /** Opens the section the scroll tour has stopped at. */
+  const openStop = () => {
+    if (!focus) return;
+    if (shown !== focus) show(focus);
+    clearTimeout(showTimer.current);
+    setScreenOpen(true);
+  };
   const shownInfo = shown ? OBJECTS[shown] : null;
   const shownScreen = shownInfo?.screen ? SCREENS[shownInfo.screen] : null;
   const shownPage = shownScreen ? shownScreen.pages[Math.min(page, shownScreen.pages.length - 1)] : null;
@@ -260,7 +292,7 @@ export default function RoomExperience() {
           <button onClick={close} className="room-chip">
             ← desk
           </button>
-          <button onClick={() => setScreenOpen(true)} className="room-chip">
+          <button onClick={openStop} className="room-chip">
             <span className="font-heading text-xs">{OBJECTS[focus].section}</span> · open
           </button>
         </div>
@@ -292,6 +324,7 @@ export default function RoomExperience() {
 
       {/* Every other screen grows out of the object */}
       <div
+        ref={sheet}
         className={`sheet ${frameless ? "is-full" : ""} ${screenOpen && !isContact && !isAbout ? "is-open" : ""}`}
         role="dialog"
         aria-label={shownInfo?.section}
@@ -304,7 +337,7 @@ export default function RoomExperience() {
         {frameless && shownScreen ? (
           <>
             {/* No window frame: the work on a black screen, a back button, and page buttons floating at the bottom */}
-            <div key={page} data-scroll className="fullscreen">
+            <div key={`${visit}-${page}`} data-scroll className="fullscreen">
               {shownPage?.render()}
             </div>
             <button onClick={close} className="float-button float-back">
@@ -321,7 +354,7 @@ export default function RoomExperience() {
             )}
           </>
         ) : (
-          <Window file={shownInfo?.file ?? ""} onClose={close} flush tone={shownPage?.tone}>
+          <Window key={visit} file={shownInfo?.file ?? ""} onClose={close} flush tone={shownPage?.tone}>
             {shownPage && !isContact && shownPage.render()}
           </Window>
         )}
@@ -330,12 +363,13 @@ export default function RoomExperience() {
       {/* Explore menu: every object, reachable by keyboard and large enough to tap */}
       <nav
         aria-label="Explore the desk"
+        inert={screenOpen}
         className={`absolute right-5 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-2 transition-opacity md:flex ${screenOpen ? "pointer-events-none opacity-0" : ""}`}
       >
         {MENU.map((id) => (
           <button
             key={id}
-            onClick={() => setFocus(focus === id ? null : id)}
+            onClick={() => (touring && focus === id ? openStop() : setFocus(id))}
             onFocus={() => setHovered(id)}
             onBlur={() => setHovered(null)}
             onMouseEnter={() => setHovered(id)}
@@ -355,6 +389,7 @@ export default function RoomExperience() {
       {/* Day / night: one icon button, bottom right of the home screen (same as pulling the lamp cord) */}
       <button
         onClick={toggleTheme}
+        inert={focus !== null || !ready}
         aria-label={theme === "dark" ? "Switch to day" : "Switch to night"}
         title={theme === "dark" ? "Day mode" : "Night mode"}
         className={`icon-button absolute bottom-[calc(2.25rem+env(safe-area-inset-bottom))] right-6 z-10 transition-opacity duration-500 md:bottom-8 md:right-6 ${
