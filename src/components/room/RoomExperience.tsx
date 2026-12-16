@@ -9,7 +9,7 @@ import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
 import { QuestHud } from "../game/QuestHud";
 import { useQuests } from "../game/quests";
-import { AboutDesktop } from "../screens/About";
+import { About } from "../screens/About";
 import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
 import { Scene } from "./Scene";
@@ -278,8 +278,8 @@ export default function RoomExperience() {
         </div>
       )}
 
-      {/* About: windows around him (wide screens) */}
-      <AboutDesktop open={screenOpen && isAbout} onClose={close} />
+      {/* About: his windows beside him, one per scroll */}
+      <About open={screenOpen && isAbout} onClose={close} />
 
       {/* Contact: a small card beside the phone */}
       <div className={`pop absolute inset-x-4 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-20 md:inset-x-auto md:bottom-12 md:right-[8vw] md:w-[26rem] ${screenOpen && isContact ? "is-open" : ""}`}>
@@ -289,9 +289,9 @@ export default function RoomExperience() {
         </Window>
       </div>
 
-      {/* Every other screen grows out of the object (About too, on small screens) */}
+      {/* Every other screen grows out of the object */}
       <div
-        className={`sheet ${frameless ? "is-full" : ""} ${isAbout ? "lg:hidden" : ""} ${screenOpen && !isContact ? "is-open" : ""}`}
+        className={`sheet ${frameless ? "is-full" : ""} ${screenOpen && !isContact && !isAbout ? "is-open" : ""}`}
         role="dialog"
         aria-label={shownInfo?.section}
         aria-hidden={!screenOpen}

@@ -20,7 +20,12 @@ export type RoomObject = {
   /** Title in the pop-up window's title bar. */
   file?: string;
   /** Camera position and look-at point when zoomed in (world space, meters). */
-  camera?: { position: Vec3; target: Vec3 };
+  camera?: {
+    position: Vec3;
+    target: Vec3;
+    /** Moves the subject off center to leave room for windows: [left, up] as a share of the screen. */
+    aside?: { wide: [number, number]; tall: [number, number] };
+  };
 };
 
 export const OBJECTS: Record<ObjectId, RoomObject> = {
@@ -71,8 +76,8 @@ export const OBJECTS: Record<ObjectId, RoomObject> = {
     section: "About me",
     screen: "about",
     file: "about.exe",
-    // Straight in front of where he turns to, so he sits in the middle with text either side.
-    camera: { position: [-2.45, 1.22, 3.08], target: [-0.6, 0.98, 1.42] },
+    // Straight in front of where he turns to. He sits on the left (upper half on phones), his windows beside him.
+    camera: { position: [-2.45, 1.22, 3.08], target: [-0.6, 0.98, 1.42], aside: { wide: [0.24, 0], tall: [0, 0.22] } },
   },
   lamp: {
     label: "Pull cord",

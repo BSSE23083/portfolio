@@ -254,6 +254,8 @@ function CameraRig() {
     target: new THREE.Vector3(...CAMERA.overview.target),
     /** Lens angle on narrow screens. Animated together with the camera so a fly-in only ever zooms in. */
     lens: { fov: CAMERA.fov },
+    /** How far the picture is moved left / up, as a share of the screen. */
+    aside: { x: 0, y: 0 },
   });
   const firstMove = useRef(true);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0, yawNow: 0, pitchNow: 0 });
@@ -273,6 +275,10 @@ function CameraRig() {
     const options = { duration: CAMERA.flyDuration, ease: "power3.inOut", overwrite: true };
     gsap.to(rig.current.position, { x: px, y: py, z: pz, ...options });
     gsap.to(rig.current.target, { x: tx, y: ty, z: tz, ...options });
+
+    const aside = focus ? OBJECTS[focus].camera?.aside : undefined;
+    const [left, up] = aside ? (size.width < 768 ? aside.tall : aside.wide) : [0, 0];
+    gsap.to(rig.current.aside, { x: left, y: up, ...options });
 
     // Lens for narrow screens (wide screens always use CAMERA.fov).
     // Close-ups want a wider lens so the object fits a phone's narrow width, but widening the lens makes things
@@ -339,6 +345,10 @@ function CameraRig() {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+
+    const { x, y } = rig.current.aside;
+    if (x || y) camera.setViewOffset(size.width, size.height, x * size.width, y * size.height, size.width, size.height);
+    else if (camera.view?.enabled) camera.clearViewOffset();
 
     const d = drag.current;
     const parallax = focused.current ? CAMERA.parallax * 0.4 : CAMERA.parallax;

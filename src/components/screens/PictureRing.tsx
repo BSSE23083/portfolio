@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import imageSizes from "@/content/image-sizes.json";
 import { useQuests } from "../game/quests";
 import { useRoom } from "../store";
@@ -8,40 +8,55 @@ import { SiteImage } from "./SiteImage";
 
 const SIZES = imageSizes as unknown as Record<string, [number, number]>;
 
-/** Feel of the ring. Distances are in pictures (1 = one picture further round). */
+/**
+ * Pictures keep their own shape (never cropped) and all cover the same area: a square is 1 x 1.
+ * Distances are in that unit, which is --unit in globals.css.
+ */
 const RING = {
-  follow: 7, // how quickly the ring catches up with the hand (higher = tighter)
+  gap: 0.16, // space between pictures
+  radius: 1.9, // of the invisible cylinder they turn around
+  radiusTall: 1.15, // tighter on phones held upright
+  follow: 7, // how quickly it catches up with the hand (higher = tighter)
   fling: 0.28, // how far a flick carries on, in seconds of its speed
-  wheel: 1 / 260, // pictures per pixel of scrolling
+  wheel: 1 / 240, // distance per pixel of scrolling
   intro: 5, // pictures that spin past when the screen opens
 };
 
-/**
- * Where a picture sits, from its distance `d` to the front.
- * As in Abdul's sketch, the ring curves towards the viewer: the front picture is flat and wide,
- * the ones beside it turn almost edge-on and come closer, so they look narrow and slightly taller.
- * x and z are in card widths.
- */
-function place(d: number) {
-  const side = Math.sign(d);
-  const far = Math.abs(d);
-  return {
-    x: side * 1.6 * (1 - Math.exp(-0.73 * far)),
-    z: 0.3 * (1 - Math.exp(-0.6 * far)),
-    turn: -side * 90 * (1 - Math.exp(-1.3 * far)),
-    opacity: Math.max(0, Math.min(1, 4.2 - far)),
-    shade: Math.min(0.55, far * 0.28),
+/** The pictures as one long strip that is wound around the cylinder. Distances run along the strip. */
+function makeStrip(images: string[]) {
+  const widths = images.map((name) => Math.sqrt(SIZES[name][0] / SIZES[name][1]));
+  let end = 0;
+  const centers = widths.map((w) => {
+    const center = end + w / 2;
+    end += w + RING.gap;
+    return center;
+  });
+  const length = end;
+  const count = images.length;
+  /** Center of picture `k`; k may run past the ends (the strip repeats). */
+  const centerOf = (k: number) => Math.floor(k / count) * length + centers[((k % count) + count) % count];
+  const nearest = (at: number) => {
+    let best = Math.floor(at / length) * count - 1;
+    for (let k = best; k <= best + count + 2; k++) if (Math.abs(centerOf(k) - at) < Math.abs(centerOf(best) - at)) best = k;
+    return best;
   };
+  return { widths, centers, length, count, centerOf, nearest };
 }
 
-const wrap = (value: number, count: number) => ((value % count) + count) % count;
+const wrapHalf = (value: number, length: number) => value - Math.round(value / length) * length;
 
-/** A ring of pictures that spins by scrolling, dragging, clicking a side picture, or with the arrow keys. */
+/* ---------- The screen ---------- */
+
+/**
+ * Pictures going round an invisible cylinder, seen from outside. The front one is flat and straight;
+ * the others turn away as they go round the curve. Spins by scrolling, dragging, clicking or the arrow keys.
+ */
 export function PictureRing({ images, alt }: { images: string[]; alt: string }) {
-  const count = images.length;
+  const strip = useMemo(() => makeStrip(images), [images]);
   const stage = useRef<HTMLDivElement>(null);
+  const start = strip.centerOf(-RING.intro);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
-  const motion = useRef({ at: -RING.intro, target: -RING.intro, frame: 0, last: 0, travelled: 0 });
+  const motion = useRef({ at: start, target: start, travelled: 0, frame: 0, last: 0 });
   const drag = useRef<{ x: number; from: number; moved: boolean; lastX: number; lastT: number; speed: number } | null>(null);
   const snapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -50,25 +65,28 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
   const open = useRoom((s) => s.screenOpen);
   const find = useQuests((s) => s.find);
 
-  /** Puts every picture in its place for the ring's current rotation. */
+  /** Puts every picture in its place on the cylinder. */
   const draw = useCallback(() => {
     const { at } = motion.current;
-    const width = cards.current[0]?.offsetWidth ?? 300;
+    const radius = window.innerWidth / window.innerHeight < 0.9 ? RING.radiusTall : RING.radius;
     cards.current.forEach((card, i) => {
       if (!card) return;
-      const d = wrap(i - at + count / 2, count) - count / 2;
-      const p = place(d);
-      card.style.transform = `translate3d(${p.x * width}px, 0, ${p.z * width}px) rotateY(${p.turn}deg)`;
-      card.style.opacity = String(p.opacity);
-      card.style.visibility = p.opacity > 0 ? "visible" : "hidden";
-      card.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
-      card.style.setProperty("--shade", String(p.shade));
+      const angle = wrapHalf(strip.centers[i] - at, strip.length) / radius;
+      const facing = Math.cos(angle); // 1 = straight at us, 0 = edge-on
+      const visible = Math.abs(angle) < Math.PI / 2 && facing > 0.02;
+      card.style.visibility = visible ? "visible" : "hidden";
+      if (!visible) return;
+      // Round the middle of the cylinder, which lies one radius behind the front picture.
+      card.style.transform = `translateZ(calc(var(--unit) * ${-radius})) rotateY(${angle}rad) translateZ(calc(var(--unit) * ${radius}))`;
+      card.style.zIndex = String(Math.round(facing * 100));
+      card.style.opacity = String(Math.min(1, facing * 5));
+      card.style.setProperty("--shade", String((1 - facing) * 0.6));
     });
-    setFront(wrap(Math.round(at), count));
-  }, [count]);
+    setFront(((strip.nearest(at) % strip.count) + strip.count) % strip.count);
+  }, [strip]);
 
-  /** Runs only while the ring is moving. */
-  const run = useCallback(() => {
+  /** Runs only while something is moving. */
+  const wake = useCallback(() => {
     const m = motion.current;
     if (m.frame) return;
     m.last = performance.now();
@@ -79,44 +97,44 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
       const before = m.at;
       m.at += (m.target - m.at) * (still ? 1 : 1 - Math.exp(-RING.follow * dt));
       const settled = Math.abs(m.target - m.at) < 0.0005;
-      if (settled) m.at = m.target;
+      if (settled) m.at = m.target; // lands exactly straight
       m.travelled += Math.abs(m.at - before);
-      if (m.travelled >= count + RING.intro) find("spin"); // a full turn by hand
+      if (m.travelled >= strip.length - start) find("spin"); // all the way round by hand, after the opening spin
       draw();
-      m.frame = settled && !drag.current ? 0 : requestAnimationFrame(tick);
+      m.frame = settled ? 0 : requestAnimationFrame(tick);
     };
     m.frame = requestAnimationFrame(tick);
-  }, [count, draw, find]);
+  }, [draw, find, start, strip]);
 
+  /** Turns on to a picture: 0 = the nearest one, 1 = the next, -1 = the one before. */
   const spinBy = useCallback(
     (steps: number) => {
-      motion.current.target = Math.round(motion.current.target) + steps;
-      run();
+      motion.current.target = strip.centerOf(strip.nearest(motion.current.target) + steps);
+      wake();
     },
-    [run],
+    [strip, wake],
   );
 
-  // The ring spins in as its screen opens.
+  // It spins in as the screen opens.
   useEffect(() => {
     draw();
     if (!open) return;
-    motion.current.target = Math.max(0, Math.round(motion.current.target));
-    run();
-  }, [open, draw, run]);
+    if (motion.current.target < 0) motion.current.target = strip.centerOf(0);
+    wake();
+  }, [open, strip, draw, wake]);
 
   useEffect(() => {
     const m = motion.current;
-    const onResize = () => draw();
-    window.addEventListener("resize", onResize);
+    window.addEventListener("resize", draw);
     return () => {
-      window.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", draw);
       cancelAnimationFrame(m.frame);
       m.frame = 0;
       clearTimeout(snapTimer.current);
     };
   }, [draw]);
 
-  // Scrolling spins the ring; it clicks onto the nearest picture when the scrolling stops.
+  // Scrolling spins it; it settles on the nearest picture when the scrolling stops.
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
@@ -125,16 +143,16 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
       if (large) return;
       const amount = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       const pixels = e.deltaMode === 1 ? amount * 32 : amount;
-      motion.current.target += Math.max(-1, Math.min(1, pixels * RING.wheel));
-      run();
+      motion.current.target += Math.max(-1.2, Math.min(1.2, pixels * RING.wheel));
+      wake();
       clearTimeout(snapTimer.current);
-      snapTimer.current = setTimeout(() => spinBy(0), 160);
+      snapTimer.current = setTimeout(() => spinBy(0), 180);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [large, run, spinBy]);
+  }, [large, spinBy, wake]);
 
-  // Arrow keys spin the ring. Escape closes the large picture first, then (in RoomExperience) the screen.
+  // Arrow keys spin it. Escape closes the large picture first, then (in RoomExperience) the screen.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -156,52 +174,47 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const d = drag.current;
-    if (!d) return;
+    const el = stage.current;
+    if (!d || !el) return;
     if (!d.moved) {
       if (Math.abs(e.clientX - d.x) < 6) return;
       d.moved = true; // from here on it is a drag, not a click on a picture
-      stage.current?.setPointerCapture(e.pointerId);
-      stage.current?.classList.add("is-dragging");
+      el.setPointerCapture(e.pointerId);
+      el.classList.add("is-dragging");
     }
-    const width = (cards.current[0]?.offsetWidth ?? 300) * 0.7;
+    // The front picture moves exactly with the hand.
+    const unit = (cards.current[0]?.offsetWidth ?? 300) / strip.widths[0];
     const dt = Math.max(1, e.timeStamp - d.lastT) / 1000;
-    d.speed = 0.6 * d.speed + 0.4 * ((d.lastX - e.clientX) / width / dt);
+    d.speed = 0.6 * d.speed + 0.4 * ((d.lastX - e.clientX) / unit / dt);
     d.lastX = e.clientX;
     d.lastT = e.timeStamp;
-    motion.current.target = d.from + (d.x - e.clientX) / width;
-    run();
+    motion.current.target = d.from + (d.x - e.clientX) / unit;
+    wake();
   };
   const onPointerUp = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
     stage.current?.classList.remove("is-dragging");
     if (!d?.moved) return;
-    const flick = e.timeStamp - d.lastT < 80 ? d.speed * RING.fling : 0;
-    motion.current.target += flick;
+    motion.current.target += e.timeStamp - d.lastT < 80 ? d.speed * RING.fling : 0;
     spinBy(0);
   };
 
-  const onCard = (i: number) => {
-    const offset = Math.round(wrap(i - motion.current.target + count / 2, count) - count / 2);
-    if (offset === 0) setLarge(true);
-    else spinBy(offset);
+  const onPicture = (i: number) => {
+    if (i === front) {
+      setLarge(true);
+      return;
+    }
+    motion.current.target += wrapHalf(strip.centers[i] - motion.current.target, strip.length);
+    wake();
   };
 
   return (
-    <div
-      ref={stage}
-      className="ring"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-    >
+    <div ref={stage} className="ring" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
       {/* Soft glow in the colors of the front picture */}
       <div aria-hidden className="ring-glow" style={{ backgroundImage: `url(/images/${images[front]}.webp)` }} />
 
-      <h2 className="ring-title">generative ai</h2>
-
-      <div className="ring-space" role="group" aria-label="Pictures. Use the left and right arrow keys to spin.">
+      <div className="ring-space">
         {images.map((name, i) => (
           <button
             key={name}
@@ -210,21 +223,24 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
             }}
             type="button"
             className="ring-card"
+            style={{ "--w": strip.widths[i], aspectRatio: `${SIZES[name][0]} / ${SIZES[name][1]}` } as CSSProperties}
             tabIndex={i === front ? 0 : -1}
-            aria-label={i === front ? `Picture ${i + 1} of ${count}: view large` : `Show picture ${i + 1}`}
-            onClick={() => onCard(i)}
+            aria-label={i === front ? `Picture ${i + 1} of ${images.length}: view large` : `Show picture ${i + 1}`}
+            onClick={() => onPicture(i)}
           >
             <SiteImage src={`/images/${name}.webp`} alt={alt} width={SIZES[name][0]} height={SIZES[name][1]} draggable={false} />
           </button>
         ))}
       </div>
 
+      <h2 className="ring-title">generative ai</h2>
+
       <div className="ring-bar">
         <button type="button" className="float-button" aria-label="Previous picture" onClick={() => spinBy(-1)}>
           ←
         </button>
-        <p className="font-heading text-small" aria-live="polite">
-          {String(front + 1).padStart(2, "0")} / {count}
+        <p className="ring-count" aria-live="polite">
+          {String(front + 1).padStart(2, "0")} / {images.length}
         </p>
         <button type="button" className="float-button" aria-label="Next picture" onClick={() => spinBy(1)}>
           →

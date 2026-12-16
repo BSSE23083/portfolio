@@ -100,26 +100,21 @@ body {
   align-items: center;
   gap: 0.4rem;
   flex-shrink: 0;
+  background: #c9c9c9;
   border-bottom: 2px solid #111;
   padding: 0.45rem 0.8rem;
-  /* pinstripes, like the title bars of the first Macintosh */
-  background: repeating-linear-gradient(var(--navy) 0 1px, transparent 1px 4px) center / calc(100% - 0.9rem) 17px no-repeat, var(--cream-light);
 }
 .window-dot {
-  width: 0.8rem;
-  height: 0.8rem;
+  width: 0.7rem;
+  height: 0.7rem;
   border-radius: 50%;
-  border: 1.5px solid #111;
-  box-shadow: 0 0 0 3px var(--cream-light); /* clears the stripes around it */
+  border: 1px solid rgba(0, 0, 0, 0.35);
 }
 .window-close {
   padding: 0;
 }
 .window-file {
-  margin: 0 auto;
-  padding: 0 0.7rem;
-  transform: translateX(-1.6rem); /* centered in the bar, not in the space after the dots */
-  background: var(--cream-light);
+  margin-left: auto;
   font-family: var(--font-heading);
   font-size: 0.78rem;
   color: var(--navy);
@@ -704,7 +699,7 @@ body {
 /* ---------- Picture ring (Generative AI) ---------- */
 
 .ring {
-  --card: min(31vw, 58vh);
+  --unit: min(50vh, 62vw); /* side of a square picture; the others cover the same area */
   position: relative;
   height: 100%;
   overflow: hidden;
@@ -739,37 +734,38 @@ body {
   pointer-events: none;
 }
 .ring-space {
-  position: relative;
-  width: var(--card);
-  height: calc(var(--card) * 1.1);
-  margin-top: -1rem;
-  perspective: calc(var(--card) * 5);
-}
-.ring-card {
   position: absolute;
   inset: 0;
-  border-radius: 26px;
+  top: -1rem;
+  display: grid;
+  place-items: center;
+  perspective: calc(var(--unit) * 4);
+}
+.ring-card {
+  grid-area: 1 / 1;
+  position: relative;
+  width: calc(var(--unit) * var(--w));
+  border-radius: 14px;
   overflow: hidden;
   background: #1c1c1c;
   will-change: transform;
 }
+.ring-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* darker as it turns away */
 .ring-card::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
   background: #000;
   opacity: var(--shade, 0);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-.ring-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
 }
 .ring-card:focus-visible {
-  border-radius: 26px;
+  border-radius: 14px;
 }
 .ring-bar {
   position: absolute;
@@ -780,9 +776,11 @@ body {
   gap: 1.1rem;
   color: var(--cream);
 }
-.ring-bar p {
-  min-width: 5rem;
+.ring-count {
+  min-width: 5.5rem;
   text-align: center;
+  font-family: var(--font-heading);
+  font-size: var(--fs-small);
 }
 .ring-large {
   position: absolute;
@@ -812,53 +810,120 @@ body {
 
 /* ---------- About ---------- */
 
-.about-column {
+/* He sits on the left; his windows come up on the right, one per scroll, and pile up behind the new one. */
+.deck {
   position: absolute;
-  top: 1.25rem;
-  bottom: 1.75rem;
-  width: 31vw;
-  max-width: 29rem;
+  right: 6vw;
+  top: 50%;
+  width: min(46vw, 41rem);
+  height: min(74vh, 37rem);
+  margin-top: 1.5rem;
+  translate: 0 -50%;
+}
+.deck-card {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 0;
+  transition: transform 0.75s var(--ease-out), opacity 0.3s linear, visibility 0s;
+  will-change: transform, opacity;
+}
+.deck-card.is-now {
+  pointer-events: auto;
+}
+/* waiting below */
+.deck-card.is-next {
+  transform: translateY(60vh) rotate(4deg) scale(0.9);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.45s var(--ease-in), opacity 0.2s linear 0.25s, visibility 0s 0.45s;
+}
+/* already read: stacked behind, title bars showing. --back is 1 for the last one read, 2 for the one before */
+.deck-card.is-past {
+  transform: translateY(calc(var(--back) * -2.1rem)) scale(calc(1 - var(--back) * 0.05));
+  pointer-events: auto;
+}
+.deck-card.is-past.is-far {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.deck-card.is-past .window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 14, 23, 0.4);
+}
+.deck-card .window {
+  position: relative;
+  height: 100%;
+}
+.deck-card .window-body {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 1.6rem;
+  padding: 1.75rem 2.25rem 2rem;
 }
-.about-column.is-left {
-  left: 1.5rem;
+.deck-card .window-body > * {
+  margin-block: auto; /* centered when there is room, scrolls when there is not */
 }
-.about-column.is-right {
-  right: 1.5rem;
+/* the contents follow just after their window */
+.deck-card.is-now .deck-content > * {
+  animation: content-in 0.6s var(--ease-out) calc(0.18s + var(--n, 0) * 80ms) both;
 }
-/* the windows spring out of him, in the middle */
-.about-column.is-left .pop {
-  transform-origin: 130% 50%;
+.deck-content > :nth-child(2) {
+  --n: 1;
 }
-.about-column.is-right .pop {
-  transform-origin: -30% 50%;
+.deck-content > :nth-child(3) {
+  --n: 2;
 }
-.about-column .pop {
-  display: flex;
-  flex-direction: column;
+.deck-content > :nth-child(4) {
+  --n: 3;
 }
-.about-column .window {
-  min-height: 0;
+@keyframes content-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
 }
-.about-column .window-body {
-  padding: 1.1rem 1.5rem 1.75rem;
-  /* text fades out at the bottom edge when there is more to scroll to */
-  mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent);
+.deck-dots {
+  position: absolute;
+  right: 2vw;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  pointer-events: auto;
 }
-.about-column .text-body {
-  font-size: 1rem;
-  line-height: 1.5;
+.deck-dots button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+}
+.deck-dots i {
+  width: 10px;
+  height: 10px;
+  background: var(--cream);
+  border: 1.5px solid #111;
+  transition: transform 0.3s var(--ease-spring), background 0.2s linear;
+}
+.deck-dots .is-active i {
+  background: var(--red);
+  transform: scale(1.5);
+}
+.deck-hint {
+  position: absolute;
+  left: 25%;
+  bottom: 2rem;
+  translate: -50% 0;
+  transition: opacity 0.4s linear;
 }
 .about-speech {
   position: absolute;
-  left: 50%;
-  top: 1.5rem;
+  left: 27%;
+  top: 1.75rem;
   translate: -50% 0;
   transform-origin: 50% 140%;
-  max-width: 30vw;
+  width: max-content;
   padding: 0.8rem 1.4rem 0.7rem;
   background: var(--cream-light);
   color: var(--navy);
@@ -866,7 +931,6 @@ body {
   border-radius: 18px;
   box-shadow: 0 5px 0 var(--red), 0 5px 0 2px #111;
   text-align: center;
-  word-spacing: 0.25em;
   font-size: clamp(1.05rem, 1.7vw, 1.6rem);
 }
 /* pixel tail pointing down at him */
@@ -880,17 +944,10 @@ body {
   margin-left: -9px;
   background: linear-gradient(#111 0 0) 0 0 / 18px 6px no-repeat, linear-gradient(#111 0 0) 50% 6px / 12px 6px no-repeat, linear-gradient(#111 0 0) 50% 12px / 6px 6px no-repeat;
 }
-.about-contact {
-  position: absolute;
-  left: 50%;
-  bottom: 2rem;
-  translate: -50% 0;
-  width: 32vw;
-}
 .about-line {
   font-family: var(--font-heading);
-  font-size: 1.12rem;
-  line-height: 1.35;
+  font-size: clamp(1.15rem, 1.9vw, 1.7rem);
+  line-height: 1.3;
   word-spacing: 0.3em;
   color: var(--red-dark);
   text-wrap: balance;
@@ -915,57 +972,17 @@ body {
   font-weight: 700;
 }
 
-.segments {
-  display: flex;
-  border: 2px solid #111;
-  border-radius: 10px;
-  overflow: hidden;
-}
-.segments button {
-  flex: 1;
-  min-height: 2.4rem;
-  font-family: var(--font-heading);
-  font-size: 0.82rem;
-  background: var(--cream-light);
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.segments button + button {
-  border-left: 2px solid #111;
-}
-.segments button.is-active {
-  background: var(--navy);
-  color: var(--cream-light);
-}
-.kits {
-  display: grid;
-}
 .kit {
-  grid-area: 1 / 1;
-  visibility: hidden;
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 0.4rem;
-  margin-top: 0.9rem;
-}
-.kit.is-active {
-  visibility: visible;
+  gap: 0.5rem;
 }
 .kit li {
-  padding: 0.15rem 0.55rem;
+  padding: 0.25rem 0.7rem;
   background: var(--cream-light);
   border: 1.5px solid var(--navy);
   border-radius: 8px;
-  font-size: 0.8rem;
-}
-.kit.is-active li {
-  animation: kit-in 0.35s var(--ease-spring) calc(var(--i) * 22ms) both;
-}
-@keyframes kit-in {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
+  font-size: 0.95rem;
 }
 
 .awards {
@@ -974,24 +991,48 @@ body {
   gap: 0.8rem;
 }
 .award {
-  padding: 0.8rem 1rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.5rem;
+  min-height: min(38vh, 18rem);
+  padding: 1.4rem 1.5rem;
   border: 2px solid #111;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--navy);
   color: var(--cream-light);
-  font-size: var(--fs-small);
+  font-size: var(--fs-body);
   line-height: 1.4;
 }
 .award:first-child {
   background: var(--red-dark);
 }
 .award strong {
-  display: block;
-  margin-bottom: 0.3rem;
   font-family: var(--font-heading);
   font-weight: 400;
-  font-size: 2rem;
+  font-size: clamp(2.6rem, 5vw, 4.5rem);
   line-height: 1;
+}
+
+.contact-list li {
+  border-top: 2px solid var(--navy);
+}
+.contact-list a {
+  display: block;
+  padding: 1rem 0;
+  transition: padding 0.25s var(--ease-out), color 0.15s linear;
+}
+.contact-list a:hover {
+  padding-left: 0.75rem;
+  color: var(--red-dark);
+}
+.contact-list span {
+  display: block;
+  font-size: var(--fs-small);
+}
+.contact-list strong {
+  font-size: clamp(0.95rem, 1.5vw, 1.35rem);
+  overflow-wrap: anywhere;
 }
 
 .jobs {
@@ -1030,7 +1071,7 @@ body {
 .jobs-bar i.is-now {
   background: var(--red);
 }
-.pop.is-open .jobs-bar i {
+.is-now .jobs-bar i {
   animation: bar-in 0.7s var(--ease-out) calc(0.35s + var(--i) * 70ms) both;
 }
 @keyframes bar-in {
@@ -1191,31 +1232,29 @@ body {
 @media (pointer: fine) {
   html,
   button:disabled {
-    cursor: url("/cursors/arrow-32.png") 2 2, default;
-    cursor: image-set(url("/cursors/arrow-32.png") 1x, url("/cursors/arrow-64.png") 2x) 2 2, default;
+    cursor: url("/cursors/arrow-24.png") 1 1, default;
+    cursor: image-set(url("/cursors/arrow-24.png") 1x, url("/cursors/arrow-48.png") 2x) 1 1, default;
   }
   a,
   button,
   .cursor-hand {
-    cursor: url("/cursors/hand-32.png") 12 1, pointer;
-    cursor: image-set(url("/cursors/hand-32.png") 1x, url("/cursors/hand-64.png") 2x) 12 1, pointer;
+    cursor: url("/cursors/hand-24.png") 9 1, pointer;
+    cursor: image-set(url("/cursors/hand-24.png") 1x, url("/cursors/hand-48.png") 2x) 9 1, pointer;
   }
   .ring,
-  .ring-card,
-  .is-draggable .window-bar {
-    cursor: url("/cursors/grab-32.png") 16 16, grab;
-    cursor: image-set(url("/cursors/grab-32.png") 1x, url("/cursors/grab-64.png") 2x) 16 16, grab;
+  .ring-card {
+    cursor: url("/cursors/grab-24.png") 12 12, grab;
+    cursor: image-set(url("/cursors/grab-24.png") 1x, url("/cursors/grab-48.png") 2x) 12 12, grab;
   }
   .ring.is-dragging,
-  .ring.is-dragging .ring-card,
-  .is-draggable .window-bar:active {
-    cursor: url("/cursors/grabbing-32.png") 16 16, grabbing;
-    cursor: image-set(url("/cursors/grabbing-32.png") 1x, url("/cursors/grabbing-64.png") 2x) 16 16, grabbing;
+  .ring.is-dragging .ring-card {
+    cursor: url("/cursors/grabbing-24.png") 12 12, grabbing;
+    cursor: image-set(url("/cursors/grabbing-24.png") 1x, url("/cursors/grabbing-48.png") 2x) 12 12, grabbing;
   }
   /* the wrist watch, while the camera flies to an object */
   .is-flying {
-    cursor: url("/cursors/watch-32.png") 12 14, wait;
-    cursor: image-set(url("/cursors/watch-32.png") 1x, url("/cursors/watch-64.png") 2x) 12 14, wait;
+    cursor: url("/cursors/watch-24.png") 9 10, wait;
+    cursor: image-set(url("/cursors/watch-24.png") 1x, url("/cursors/watch-48.png") 2x) 9 10, wait;
   }
 }
 
@@ -1264,18 +1303,41 @@ body {
     width: 8.5rem;
     height: 6rem;
   }
-  .ring {
-    --card: min(64vw, 44vh);
-  }
-  .ring-space {
-    height: calc(var(--card) * 1.25);
-  }
   .ring-title {
     top: 4.6rem;
   }
-  /* one column: the page can simply grow with the list */
-  .kit:not(.is-active) {
+  /* About: he is in the top half, his windows come up in the bottom half */
+  .deck {
+    left: 0.75rem;
+    right: 2.4rem;
+    top: auto;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    width: auto;
+    height: 56%;
+    margin: 0;
+    translate: none;
+  }
+  .deck-card .window-body {
+    padding: 1.25rem 1.25rem 1.5rem;
+  }
+  .deck-card.is-past {
+    transform: translateY(calc(var(--back) * -1.9rem)) scale(calc(1 - var(--back) * 0.05));
+  }
+  .deck-dots {
+    right: 0.1rem;
+    top: auto;
+    bottom: 22%;
+  }
+  .deck-hint {
     display: none;
+  }
+  .about-speech {
+    left: 50%;
+    top: 1.25rem;
+  }
+  .award {
+    min-height: 11rem;
+    padding: 1rem;
   }
   .jobs li {
     font-size: var(--fs-body);
@@ -1317,6 +1379,7 @@ body {
   .sheet.is-open,
   .pop,
   .pop.is-open,
+  .deck-card,
   .quest-panel,
   .quest-panel.is-open {
     transform: none;
@@ -1326,10 +1389,11 @@ body {
   .confetti {
     display: none;
   }
-  .kit.is-active li,
+  .deck-card.is-now .deck-content > *,
   .ring-large img,
-  .pop.is-open .jobs-bar i {
+  .is-now .jobs-bar i {
     animation: none;
   }
 }
+
 

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { ABOUT, CONTACT } from "@/content/about";
 import { Window } from "./Window";
 
-/* ---------- The pieces (shared by the desktop windows and the phone page) ---------- */
+/* ---------- What is in each window ---------- */
 
 function Profile() {
   return (
@@ -30,36 +30,22 @@ function Profile() {
 }
 
 const KITS = [
-  { label: "design", items: ABOUT.tools.design },
-  { label: "dev", items: ABOUT.tools.dev },
-  { label: "skills", items: ABOUT.skills },
+  { label: "Design", items: ABOUT.tools.design },
+  { label: "Dev", items: ABOUT.tools.dev },
+  { label: "Skills", items: ABOUT.skills },
 ];
 
 function Toolbox() {
-  const [kit, setKit] = useState(0);
-  return (
-    <>
-      <div className="segments" role="group" aria-label="Show">
-        {KITS.map((k, i) => (
-          <button key={k.label} type="button" aria-pressed={i === kit} onClick={() => setKit(i)} className={i === kit ? "is-active" : ""}>
-            {k.label}
-          </button>
+  return KITS.map((kit) => (
+    <div key={kit.label} className="mb-6 last:mb-0">
+      <h3 className="h-section">{kit.label}</h3>
+      <ul className="kit">
+        {kit.items.map((item) => (
+          <li key={item}>{item}</li>
         ))}
-      </div>
-      {/* All lists share one space, so the window keeps its size and the tabs never move */}
-      <div className="kits">
-        {KITS.map((k, n) => (
-          <ul key={k.label} className={`kit ${n === kit ? "is-active" : ""}`} aria-hidden={n !== kit}>
-            {k.items.map((item, i) => (
-              <li key={item} style={{ "--i": i } as CSSProperties}>
-                {item}
-              </li>
-            ))}
-          </ul>
-        ))}
-      </div>
-    </>
-  );
+      </ul>
+    </div>
+  ));
 }
 
 function Awards() {
@@ -124,127 +110,128 @@ function Experience() {
   );
 }
 
-function ContactButtons() {
+function Contact() {
   return (
-    <div className="flex flex-wrap justify-center gap-3">
-      {CONTACT.map((c) => (
-        <a key={c.label} href={c.href} className="float-button" aria-label={`${c.label}: ${c.value}`}>
-          {c.label}
-        </a>
-      ))}
-    </div>
+    <>
+      <h3 className="h-screen-title mb-6">Let&apos;s talk</h3>
+      <ul className="contact-list">
+        {CONTACT.map((c) => (
+          <li key={c.label}>
+            <a href={c.href}>
+              <span>{c.label}</span>
+              <strong>{c.value}</strong>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
-/* ---------- Desktop: windows around Abdul that can be dragged by their title bars ---------- */
+/* ---------- The screen: one window per scroll ---------- */
 
-let topLayer = 1;
+const CARDS: { file: string; render: () => ReactNode }[] = [
+  { file: "about.exe", render: () => <Profile /> },
+  { file: "toolbox.exe", render: () => <Toolbox /> },
+  { file: "awards.exe", render: () => <Awards /> },
+  { file: "experience.exe", render: () => <Experience /> },
+  { file: "contact.exe", render: () => <Contact /> },
+];
 
-function FloatingWindow({ file, open, order, onClose, className = "", children }: { file: string; open: boolean; order: number; onClose: () => void; className?: string; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const moved = useRef({ x: 0, y: 0 });
-  const drag = useRef<{ x: number; y: number } | null>(null);
+/** Whether the window under the pointer still has text to scroll to in this direction. */
+function canScroll(target: EventTarget | null, direction: number) {
+  const body = target instanceof Element ? target.closest(".deck-card.is-now .window-body") : null;
+  if (!body) return false;
+  return direction > 0 ? body.scrollTop + body.clientHeight < body.scrollHeight - 2 : body.scrollTop > 2;
+}
 
-  // Back to its own place once the screen has closed.
+export function About({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [step, setStep] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setStep(0); // always starts with the first window
+  }
+
+  // Scroll, swipe or the up / down keys bring the next window.
   useEffect(() => {
-    if (open) return;
-    const timer = setTimeout(() => {
-      moved.current = { x: 0, y: 0 };
-      if (box.current) box.current.style.translate = "";
-    }, 320);
-    return () => clearTimeout(timer);
+    if (!open) return;
+    const go = (direction: number) => setStep((s) => Math.max(0, Math.min(CARDS.length - 1, s + direction)));
+    let waitUntil = 0;
+    const onWheel = (e: WheelEvent) => {
+      const direction = Math.sign(e.deltaY);
+      const now = performance.now();
+      if (canScroll(e.target, direction)) {
+        waitUntil = now + 350; // reaching the end of the text does not skip straight to the next window
+        return;
+      }
+      if (Math.abs(e.deltaY) < 10 || now < waitUntil) return;
+      waitUntil = now + 800;
+      go(direction);
+    };
+    let touch: { y: number; up: boolean; down: boolean } | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      touch = { y: e.touches[0].clientY, up: canScroll(e.target, -1), down: canScroll(e.target, 1) };
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!touch) return;
+      const distance = touch.y - e.changedTouches[0].clientY;
+      if (distance > 45 && !touch.down) go(1);
+      if (distance < -45 && !touch.up) go(-1);
+      touch = null;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowDown" || e.key === "PageDown") go(1);
+      if (e.key === "ArrowUp" || e.key === "PageUp") go(-1);
+    };
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
-  const onPointerDown = (e: React.PointerEvent) => {
-    const el = box.current;
-    if (!el) return;
-    el.style.zIndex = String(++topLayer);
-    const target = e.target as Element;
-    if (e.button !== 0 || !target.closest(".window-bar") || target.closest("button")) return;
-    drag.current = { x: e.clientX - moved.current.x, y: e.clientY - moved.current.y };
-    el.setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const el = box.current;
-    if (!drag.current || !el) return;
-    // Keep the title bar on the screen so a window can always be brought back.
-    const rect = el.getBoundingClientRect();
-    const homeX = rect.left - moved.current.x;
-    const homeY = rect.top - moved.current.y;
-    const x = Math.max(80 - rect.width - homeX, Math.min(window.innerWidth - 80 - homeX, e.clientX - drag.current.x));
-    const y = Math.max(8 - homeY, Math.min(window.innerHeight - 48 - homeY, e.clientY - drag.current.y));
-    moved.current = { x, y };
-    el.style.translate = `${x}px ${y}px`;
-  };
-  const onPointerUp = () => {
-    drag.current = null;
-  };
-
   return (
-    <div
-      ref={box}
-      className={`pop is-draggable ${open ? "is-open" : ""} ${className}`}
-      style={{ "--order": order } as CSSProperties}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-    >
-      <Window file={file} onClose={onClose} className="h-full">
-        {children}
-      </Window>
-    </div>
-  );
-}
-
-export function AboutDesktop({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return (
-    <div className="about-desktop pointer-events-none absolute inset-0 z-20 hidden lg:block" inert={!open}>
-      <div className="about-column is-left">
-        <FloatingWindow file="about me" open={open} order={1} onClose={onClose} className="min-h-0 shrink">
-          <Profile />
-        </FloatingWindow>
-        <FloatingWindow file="toolbox" open={open} order={3} onClose={onClose} className="shrink-0">
-          <Toolbox />
-        </FloatingWindow>
-      </div>
-      <div className="about-column is-right">
-        <FloatingWindow file="awards" open={open} order={2} onClose={onClose} className="shrink-0">
-          <Awards />
-        </FloatingWindow>
-        <FloatingWindow file="experience" open={open} order={4} onClose={onClose} className="min-h-0 shrink">
-          <Experience />
-        </FloatingWindow>
-      </div>
-      <div className={`pop about-speech ${open ? "is-open" : ""}`} style={{ "--order": 0 } as CSSProperties}>
+    <div className="pointer-events-none absolute inset-0 z-20" inert={!open} role="dialog" aria-label="About me">
+      <div className={`pop about-speech ${open ? "is-open" : ""}`}>
         <h2 className="font-heading">{ABOUT.heading}</h2>
       </div>
-      <div className={`pop about-contact ${open ? "is-open" : ""}`} style={{ "--order": 5 } as CSSProperties}>
-        <ContactButtons />
-      </div>
-    </div>
-  );
-}
 
-/* ---------- Phones and small screens: the same pieces as one page ---------- */
+      <div className="deck">
+        {CARDS.map((card, i) => {
+          const back = step - i;
+          const state = !open || back < 0 ? "is-next" : back === 0 ? "is-now" : `is-past ${back > 2 ? "is-far" : ""}`;
+          return (
+            <div
+              key={card.file}
+              className={`deck-card ${state}`}
+              style={{ "--back": back, zIndex: i } as CSSProperties}
+              onClick={back > 0 ? () => setStep(i) : undefined}
+            >
+              <div className="h-full" inert={back !== 0}>
+                <Window file={card.file} onClose={onClose}>
+                  <div className="deck-content">{card.render()}</div>
+                </Window>
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
-export function AboutPage() {
-  return (
-    <div className="pad space-y-9">
-      <div>
-        <h2 className="h-screen-title mb-5">{ABOUT.heading}</h2>
-        <Profile />
+      <div className={`pop deck-dots ${open ? "is-open" : ""}`}>
+        {CARDS.map((card, i) => (
+          <button key={card.file} type="button" aria-label={`Show ${card.file}`} aria-current={i === step} className={i === step ? "is-active" : ""} onClick={() => setStep(i)}>
+            <i />
+          </button>
+        ))}
       </div>
-      <Awards />
-      <div>
-        <h3 className="h-section">Toolbox</h3>
-        <Toolbox />
-      </div>
-      <div>
-        <h3 className="h-section">Experience</h3>
-        <Experience />
-      </div>
-      <ContactButtons />
+
+      <p className={`room-chip deck-hint ${open && step === 0 ? "" : "opacity-0"}`}>scroll for more ↓</p>
     </div>
   );
 }

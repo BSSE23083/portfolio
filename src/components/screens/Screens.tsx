@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { ScreenId } from "@/config/objects";
 import { CONTACT } from "@/content/about";
 import sizes from "@/content/image-sizes.json";
-import { AboutPage } from "./About";
 import { PictureRing } from "./PictureRing";
 import { SiteImage } from "./SiteImage";
 
@@ -326,14 +325,7 @@ export const SCREENS: Record<ScreenId, { frameless?: boolean; pages: Page[] }> =
       { label: "social", tone: "dark", render: () => <SocialPage /> },
     ],
   },
-  about: {
-    pages: [
-      {
-        label: "About",
-        render: () => <AboutPage />,
-      },
-    ],
-  },
+  about: { pages: [] }, // has its own layout: About.tsx
   contact: {
     pages: [
       {

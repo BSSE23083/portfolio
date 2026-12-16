@@ -1,7 +1,7 @@
 """
 Draws the 1-bit pixel cursors (80s Macintosh feel) into public/cursors.
 Run from the project root:  python scripts/make-cursors.py
-B = black, W = white, anything else = transparent. Each is saved at 32px and 64px (sharp on dense screens).
+B = black, W = white, anything else = transparent. Each is shown at 24px; the 48px file is for dense screens.
 """
 import os
 from PIL import Image
@@ -109,8 +109,9 @@ def draw(name, art, outline=False):
     for (x, y), c in grid.items():
         assert 0 <= x < 16 and 0 <= y < 16, (name, x, y)
         im.putpixel((x, y), (0, 0, 0, 255) if c == "B" else (255, 255, 255, 255))
-    for size in (32, 64):
-        im.resize((size, size), Image.NEAREST).save(f"public/cursors/{name}-{size}.png")
+    big = im.resize((48, 48), Image.NEAREST)  # 3 pixels per dot: exact
+    big.save(f"public/cursors/{name}-48.png")
+    big.resize((24, 24), Image.BOX).save(f"public/cursors/{name}-24.png")
 
 
 os.makedirs("public/cursors", exist_ok=True)

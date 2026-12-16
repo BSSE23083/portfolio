@@ -3,6 +3,13 @@
 Project brief and **all decisions agreed with Abdul** (2026-11-16). Read this fully before building.
 Where this file and the original brief disagree, this file wins.
 
+## Revision 11 (2026-12-16): overrides Revision 10 where they conflict
+
+- **Window title bar stays as it was:** grey, three dots, file name on the right. Abdul rejected the pinstripes.
+- **Cursors** are 24px (48px files for dense screens).
+- **Picture ring:** pictures go round the outside of an *invisible* cylinder (never draw the cylinder, never bend the pictures). The front picture must be flat, straight and uncropped in its own shape; side pictures turn away. Every picture covers the same area. Tune in `RING`.
+- **About:** Abdul sits on the left (`aside` in `objects.ts` shifts the view), windows open on the right. Scroll, swipe or the up / down keys bring the next one (about, toolbox, awards, experience, contact); read ones stack behind and can be clicked. A window with more text scrolls to its end first. On phones he is in the top half, windows in the bottom half. No dragging.
+
 ## Revision 10 (2026-12-16): modern pass with an 80s Macintosh feel
 
 Not pushed or deployed until Abdul approves it.
