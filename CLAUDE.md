@@ -3,6 +3,10 @@
 Project brief and **all decisions agreed with Abdul** (2026-11-16). Read this fully before building.
 Where this file and the original brief disagree, this file wins.
 
+## Revision 13 (2026-12-16)
+
+- **The character is round and smooth** (Abdul's request: round face and arms): sphere head with hair, eyes and a small smile, tube arms, hands with fingers, soft torso, legs and shoes, built from `Ball`, `Pill` and `SoftBox` (`primitives.tsx`). The room itself stays angular. Keep his overall measurements: the seat, desk and laptop clearances depend on them.
+
 ## Revision 12 (2026-12-16)
 
 - **Scrolling = one step per gesture** (`wheelSteps.ts`), in the room tour and in About. Trackpads keep sending scroll events after the fingers lift; do not go back to a plain cooldown, it skips steps.

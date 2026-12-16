@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import type { ThreeElements } from "@react-three/fiber";
 
@@ -60,6 +61,37 @@ export function Cyl({ radius, height, color, segments = 10, open = false, emissi
         emissiveIntensity={emissive ? emissiveIntensity : 0}
       />
     </mesh>
+  );
+}
+
+type SoftProps = MeshProps & { color: string; roughness?: number; metalness?: number };
+
+/** A smooth ball, or an egg shape when the three radii differ. Used for the character. */
+export function Ball({ size, color, roughness = 0.75, metalness = 0, ...props }: SoftProps & { size: [number, number, number] }) {
+  return (
+    <mesh castShadow receiveShadow scale={size} {...props}>
+      <sphereGeometry args={[1, 32, 24]} />
+      <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
+    </mesh>
+  );
+}
+
+/** A smooth tube with round ends, standing upright. `height` is the full length including the ends. */
+export function Pill({ radius, height, color, roughness = 0.75, metalness = 0, ...props }: SoftProps & { radius: number; height: number }) {
+  return (
+    <mesh castShadow receiveShadow {...props}>
+      <capsuleGeometry args={[radius, height - radius * 2, 8, 20]} />
+      <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
+    </mesh>
+  );
+}
+
+/** A box with soft, round edges. */
+export function SoftBox({ size, radius, color, roughness = 0.85, ...props }: SoftProps & { size: [number, number, number]; radius: number }) {
+  return (
+    <RoundedBox args={size} radius={radius} smoothness={5} castShadow receiveShadow {...(props as object)}>
+      <meshStandardMaterial color={color} roughness={roughness} />
+    </RoundedBox>
   );
 }
 
