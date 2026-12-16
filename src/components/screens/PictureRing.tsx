@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import imageSizes from "@/content/image-sizes.json";
+import { PICTURE_COLORS } from "@/content/picture-colors";
 import { useQuests } from "../game/quests";
 import { useRoom } from "../store";
 import { SiteImage } from "./SiteImage";
@@ -43,6 +44,31 @@ function makeStrip(images: string[]) {
   return { widths, centers, length, count, centerOf, nearest };
 }
 
+/**
+ * The background: two soft lights whose colors blend from picture to picture exactly as far as the ring has turned.
+ * Painted on a tiny canvas that the browser stretches, so it costs almost nothing.
+ */
+function paintGradient(canvas: HTMLCanvasElement | null, from: number[][], to: number[][], blend: number) {
+  const ctx = canvas?.getContext("2d");
+  if (!canvas || !ctx) return;
+  const { width: w, height: h } = canvas;
+  const t = blend * blend * (3 - 2 * blend);
+  const mix = (i: number) => from[i].map((c, k) => Math.round(c + (to[i][k] - c) * t)).join(" ");
+  ctx.fillStyle = "#0c0b0b";
+  ctx.fillRect(0, 0, w, h);
+  [
+    [0.28, 0.3, mix(0)],
+    [0.74, 0.72, mix(1)],
+  ].forEach(([x, y, color]) => {
+    const light = ctx.createRadialGradient(+x * w, +y * h, 0, +x * w, +y * h, w * 0.62);
+    light.addColorStop(0, `rgb(${color} / 1)`);
+    light.addColorStop(0.5, `rgb(${color} / 0.42)`);
+    light.addColorStop(1, `rgb(${color} / 0)`);
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, w, h);
+  });
+}
+
 const wrapHalf = (value: number, length: number) => value - Math.round(value / length) * length;
 
 /* ---------- The screen ---------- */
@@ -55,6 +81,7 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
   const strip = useMemo(() => makeStrip(images), [images]);
   const stage = useRef<HTMLDivElement>(null);
   const start = strip.centerOf(-RING.intro);
+  const glow = useRef<HTMLCanvasElement>(null);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
   const motion = useRef({ at: start, target: start, travelled: 0, frame: 0, last: 0 });
   const drag = useRef<{ x: number; from: number; moved: boolean; lastX: number; lastT: number; speed: number } | null>(null);
@@ -82,8 +109,12 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
       card.style.opacity = String(Math.min(1, facing * 5));
       card.style.setProperty("--shade", String((1 - facing) * 0.6));
     });
-    setFront(((strip.nearest(at) % strip.count) + strip.count) % strip.count);
-  }, [strip]);
+    const near = strip.nearest(at);
+    const left = strip.centerOf(near) > at ? near - 1 : near; // the pictures just left and right of the front
+    const colorsOf = (k: number) => PICTURE_COLORS[images[((k % strip.count) + strip.count) % strip.count]];
+    paintGradient(glow.current, colorsOf(left), colorsOf(left + 1), (at - strip.centerOf(left)) / (strip.centerOf(left + 1) - strip.centerOf(left)));
+    setFront(((near % strip.count) + strip.count) % strip.count);
+  }, [images, strip]);
 
   /** Runs only while something is moving. */
   const wake = useCallback(() => {
@@ -211,8 +242,7 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
 
   return (
     <div ref={stage} className="ring" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-      {/* Soft glow in the colors of the front picture */}
-      <div aria-hidden className="ring-glow" style={{ backgroundImage: `url(/images/${images[front]}.webp)` }} />
+      <canvas ref={glow} aria-hidden className="ring-glow" width={96} height={60} />
 
       <div className="ring-space">
         {images.map((name, i) => (

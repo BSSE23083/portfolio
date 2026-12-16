@@ -7,11 +7,13 @@ import { CAMERA } from "@/config/scene.config";
 import { OBJECTS, TOUR, type ObjectId } from "@/config/objects";
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
+import { createWheelSteps } from "../wheelSteps";
 import { QuestHud } from "../game/QuestHud";
 import { useQuests } from "../game/quests";
 import { About } from "../screens/About";
 import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
+import { PaceFrames } from "./PaceFrames";
 import { Scene } from "./Scene";
 
 /** Objects listed in the on-screen "Explore" menu (also the keyboard / screen reader route into the room). */
@@ -129,15 +131,13 @@ export default function RoomExperience() {
   );
 
   useEffect(() => {
-    let cooldown = 0;
+    const wheel = createWheelSteps();
     let touchY: number | null = null;
     const insideWindow = (target: EventTarget | null) => target instanceof Element && target.closest("[data-scroll]");
 
     const onWheel = (e: WheelEvent) => {
-      if (screenOpenRef.current || insideWindow(e.target)) return;
-      if (Math.abs(e.deltaY) < 10 || performance.now() < cooldown) return;
-      cooldown = performance.now() + 1100;
-      step(e.deltaY > 0 ? 1 : -1);
+      const direction = wheel.step(e, screenOpenRef.current || Boolean(insideWindow(e.target)));
+      if (direction) step(direction);
     };
     const onTouchStart = (e: TouchEvent) => {
       touchY = screenOpenRef.current || insideWindow(e.target) ? null : e.touches[0].clientY;
@@ -191,7 +191,7 @@ export default function RoomExperience() {
       <Canvas
         shadows
         dpr={dpr}
-        frameloop={paused ? "never" : "always"}
+        frameloop={paused ? "never" : "demand"} // PaceFrames asks for each frame
         camera={{ fov: CAMERA.fov, near: 0.1, far: 30, position: CAMERA.overview.position }}
         gl={{ antialias: lite, powerPreference: "high-performance" }}
         style={{ touchAction: "none" }}
@@ -211,6 +211,7 @@ export default function RoomExperience() {
               else setLite(true);
             }}
           />
+          {!paused && <PaceFrames />}
           <Scene lite={lite} />
         </Suspense>
       </Canvas>

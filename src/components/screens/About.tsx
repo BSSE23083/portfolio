@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { ABOUT, CONTACT } from "@/content/about";
+import { createWheelSteps } from "../wheelSteps";
 import { Window } from "./Window";
 
 /* ---------- What is in each window ---------- */
@@ -48,19 +49,51 @@ function Toolbox() {
   ));
 }
 
+/* The two shields from the side table in the room, on a podium. */
+const METALS = [
+  { light: "#f6cf63", main: "#e2b23c", dark: "#a87a1c" },
+  { light: "#eef1f6", main: "#c3c8d2", dark: "#858c9b" },
+];
+
+function Shield({ metal }: { metal: (typeof METALS)[number] }) {
+  return (
+    <svg viewBox="0 0 120 190" aria-hidden className="podium-shield">
+      <path d="M50 150h20v22H50z" fill="#4a3426" />
+      <path d="M22 170h76v18H22z" fill="#5d4230" />
+      <path d="M22 182h76v6H22z" fill="#3a2a1f" />
+      <path d="M5 5h110v66q-5 54-55 84Q10 125 5 71Z" fill={metal.main} />
+      <path d="M60 5h55v66q-5 54-55 84Z" fill={metal.dark} />
+      <path d="M5 5h110l-18 17H23Z" fill={metal.light} />
+      <path d="M23 22h74v48q-4 37-37 58-33-21-37-58Z" fill="#2b2118" />
+      <path d="m60 42 24 26-24 26-24-26Z" fill={metal.main} />
+      <path d="m60 42 24 26-24 26Z" fill={metal.dark} />
+      <path d="m60 42 24 26H36Z" fill={metal.light} />
+    </svg>
+  );
+}
+
 function Awards() {
   return (
-    <div className="awards">
-      {ABOUT.awards.map((award) => (
-        <div key={award.event} className="award">
-          <strong>{award.place}</strong>
-          <span>
-            {award.event}
-            <br />
-            {award.year}
-          </span>
-        </div>
+    <div className="podium">
+      <div aria-hidden className="podium-light" />
+      {[8, 21, 47, 62, 80, 93].map((x, i) => (
+        <i key={x} aria-hidden className="podium-spark" style={{ left: `${x}%`, top: `${[22, 46, 12, 38, 30, 54][i]}%`, "--i": i } as CSSProperties} />
       ))}
+      <h3 className="podium-title">On the podium</h3>
+      <div className="podium-row">
+        {ABOUT.awards.map((award, i) => (
+          <div key={award.event} className="podium-place" style={{ "--i": i } as CSSProperties}>
+            <div className="podium-trophy">
+              <Shield metal={METALS[i]} />
+            </div>
+            <div className="podium-block">
+              <strong>{award.place}</strong>
+              <p>{award.event}</p>
+              <p className="text-small">{award.year}</p>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -130,10 +163,10 @@ function Contact() {
 
 /* ---------- The screen: one window per scroll ---------- */
 
-const CARDS: { file: string; render: () => ReactNode }[] = [
+const CARDS: { file: string; flush?: boolean; render: () => ReactNode }[] = [
   { file: "about.exe", render: () => <Profile /> },
   { file: "toolbox.exe", render: () => <Toolbox /> },
-  { file: "awards.exe", render: () => <Awards /> },
+  { file: "awards.exe", flush: true, render: () => <Awards /> },
   { file: "experience.exe", render: () => <Experience /> },
   { file: "contact.exe", render: () => <Contact /> },
 ];
@@ -157,17 +190,11 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
   useEffect(() => {
     if (!open) return;
     const go = (direction: number) => setStep((s) => Math.max(0, Math.min(CARDS.length - 1, s + direction)));
-    let waitUntil = 0;
+    const wheel = createWheelSteps();
     const onWheel = (e: WheelEvent) => {
-      const direction = Math.sign(e.deltaY);
-      const now = performance.now();
-      if (canScroll(e.target, direction)) {
-        waitUntil = now + 350; // reaching the end of the text does not skip straight to the next window
-        return;
-      }
-      if (Math.abs(e.deltaY) < 10 || now < waitUntil) return;
-      waitUntil = now + 800;
-      go(direction);
+      // Reaching the end of a window's text does not carry on into the next window: that takes a new scroll.
+      const direction = wheel.step(e, canScroll(e.target, Math.sign(e.deltaY)));
+      if (direction) go(direction);
     };
     let touch: { y: number; up: boolean; down: boolean } | null = null;
     const onTouchStart = (e: TouchEvent) => {
@@ -214,7 +241,7 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
               onClick={back > 0 ? () => setStep(i) : undefined}
             >
               <div className="h-full" inert={back !== 0}>
-                <Window file={card.file} onClose={onClose}>
+                <Window file={card.file} onClose={onClose} flush={card.flush}>
                   <div className="deck-content">{card.render()}</div>
                 </Window>
               </div>

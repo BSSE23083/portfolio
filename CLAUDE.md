@@ -3,6 +3,15 @@
 Project brief and **all decisions agreed with Abdul** (2026-11-16). Read this fully before building.
 Where this file and the original brief disagree, this file wins.
 
+## Revision 12 (2026-12-16)
+
+- **Scrolling = one step per gesture** (`wheelSteps.ts`), in the room tour and in About. Trackpads keep sending scroll events after the fingers lift; do not go back to a plain cooldown, it skips steps.
+- **Touring by scroll:** Abdul is in the center of the view. Only clicking him (or "open") slides the view over (`aside`) and opens the windows.
+- **Awards window:** podium with the two shields from the room (`Awards` in `About.tsx`), sized to its window with `cqh`.
+- **Ring background:** no blurred picture. A gradient blends between two hand-picked colors per picture (`picture-colors.ts`) exactly as far as the ring has turned. New pictures need an entry there.
+- **Frame pacing** (`PaceFrames.tsx`): the canvas runs on demand, capped on 120 Hz and faster screens, and the shadow map is redrawn every second frame.
+- **About layout follows the screen's shape:** upright screens (width <= height) stack him above the windows; low, wide screens (sideways phones) have their own block in `globals.css`.
+
 ## Revision 11 (2026-12-16): overrides Revision 10 where they conflict
 
 - **Window title bar stays as it was:** grey, three dots, file name on the right. Abdul rejected the pinstripes.

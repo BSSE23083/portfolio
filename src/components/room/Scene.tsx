@@ -248,6 +248,7 @@ function CameraRig() {
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
   const focus = useRoom((s) => s.focus);
+  const withWindows = useRoom((s) => s.screenOpen || s.focusSource === "click");
 
   const rig = useRef({
     position: new THREE.Vector3(...CAMERA.overview.position),
@@ -276,10 +277,6 @@ function CameraRig() {
     gsap.to(rig.current.position, { x: px, y: py, z: pz, ...options });
     gsap.to(rig.current.target, { x: tx, y: ty, z: tz, ...options });
 
-    const aside = focus ? OBJECTS[focus].camera?.aside : undefined;
-    const [left, up] = aside ? (size.width < 768 ? aside.tall : aside.wide) : [0, 0];
-    gsap.to(rig.current.aside, { x: left, y: up, ...options });
-
     // Lens for narrow screens (wide screens always use CAMERA.fov).
     // Close-ups want a wider lens so the object fits a phone's narrow width, but widening the lens makes things
     // look smaller. So the lens may only widen as much as the camera's approach makes up for: the view then
@@ -303,6 +300,14 @@ function CameraRig() {
       gsap.to(rig.current.lens, { fov, ...options });
     }
   }, [focus, portrait, size.width, size.height, camera]);
+
+  // Windows beside the subject (About): the view slides over to make room for them. While touring by scroll
+  // there are no windows, so the subject stays in the middle until it is clicked.
+  const aside = focus && withWindows ? OBJECTS[focus].camera?.aside : undefined;
+  const [left, up] = aside ? (size.width <= size.height ? aside.tall : aside.wide) : [0, 0];
+  useEffect(() => {
+    gsap.to(rig.current.aside, { x: left, y: up, duration: CAMERA.flyDuration, ease: "power3.inOut", overwrite: true });
+  }, [left, up]);
 
   // Drag to rotate a little (limited so the composition never breaks).
   useEffect(() => {
