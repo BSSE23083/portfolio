@@ -1114,49 +1114,53 @@ body {
   overflow-wrap: anywhere;
 }
 
-.jobs {
-  position: relative;
+.jobs-now {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+  margin-bottom: 1rem;
 }
-.jobs-years {
-  position: relative;
-  height: 1.5rem;
+.jobs-now li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.1rem 1.2rem 1rem;
+  border: 2px solid #111;
+  border-radius: 12px;
+  background: var(--navy);
+  color: var(--cream-light);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.jobs-now li:first-child {
+  background: var(--red-dark);
+}
+.jobs-now strong {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  word-spacing: 0.25em;
+}
+.jobs-now .jobs-dates {
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+.jobs-dates {
   font-size: var(--fs-small);
 }
-.jobs-years span {
-  position: absolute;
-  padding-left: 0.35rem;
-  border-left: 2px solid var(--navy);
-  line-height: 1.1;
+.jobs-past {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 0.9rem;
 }
-.jobs li {
+.jobs-past li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0;
+  border-top: 2px solid rgba(43, 64, 102, 0.25);
   font-size: 0.95rem;
   line-height: 1.4;
-}
-.jobs li + li {
-  margin-top: 0.95rem;
-}
-.jobs-bar {
-  position: relative;
-  height: 0.6rem;
-  margin-bottom: 0.35rem;
-  background: rgba(43, 64, 102, 0.15);
-}
-.jobs-bar i {
-  position: absolute;
-  inset-block: 0;
-  background: var(--navy);
-  transform-origin: left;
-}
-.jobs-bar i.is-now {
-  background: var(--red);
-}
-.is-now .jobs-bar i {
-  animation: bar-in 0.7s var(--ease-out) calc(0.35s + var(--i) * 70ms) both;
-}
-@keyframes bar-in {
-  from {
-    transform: scaleX(0);
-  }
 }
 
 /* ---------- Desk quest ---------- */
@@ -1385,8 +1389,9 @@ body {
   .ring-title {
     top: 4.6rem;
   }
-  .jobs li {
-    font-size: var(--fs-body);
+  .jobs-now,
+  .jobs-past {
+    grid-template-columns: 1fr;
   }
   /* the desk quest sits above the day / night button */
   .quest {
@@ -1509,7 +1514,6 @@ body {
   }
   .deck-card.is-now .deck-content > *,
   .ring-large img,
-  .is-now .jobs-bar i,
   .is-now .podium-block,
   .is-now .podium-trophy,
   .is-now .podium-spark {

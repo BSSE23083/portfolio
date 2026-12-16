@@ -98,48 +98,34 @@ function Awards() {
   );
 }
 
-/* Experience drawn on a time line: every job is a bar from its first to its last month. */
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"];
-const FROM = 2023.5;
-const TO = 2027;
-
-function toYear(text: string, end: boolean) {
-  if (text === "Present") return TO;
-  const [month, year] = text.split(" ");
-  return Number(year) + (MONTHS.indexOf(month) + (end ? 1 : 0)) / 12;
-}
-const percent = (year: number) => ((year - FROM) / (TO - FROM)) * 100;
-
+/* Experience: current roles as cards, earlier ones as a list. A role is current when its dates end in "Present". */
 function Experience() {
+  const current = ABOUT.experience.filter((job) => job.dates.endsWith("Present"));
+  const earlier = ABOUT.experience.filter((job) => !job.dates.endsWith("Present"));
   return (
-    <div className="jobs">
-      <div className="jobs-years" aria-hidden>
-        {[2024, 2025, 2026].map((year) => (
-          <span key={year} style={{ left: `${percent(year)}%` }}>
-            {year}
-          </span>
+    <>
+      <h3 className="h-section">Right now</h3>
+      <ul className="jobs-now">
+        {current.map((job) => (
+          <li key={job.role}>
+            <strong>{job.role}</strong>
+            <p>{job.place}</p>
+            {job.detail && <p>{job.detail}</p>}
+            <p className="jobs-dates">Since {job.dates.split(" - ")[0]}</p>
+          </li>
         ))}
-      </div>
-      <ul>
-        {ABOUT.experience.map((job, i) => {
-          const [start, end] = job.dates.split(" - ");
-          const left = percent(toYear(start, false));
-          const now = end === "Present";
-          return (
-            <li key={job.role} style={{ "--i": i } as CSSProperties}>
-              <div className="jobs-bar" aria-hidden>
-                <i className={now ? "is-now" : ""} style={{ left: `${left}%`, width: `${percent(toYear(end, true)) - left}%` }} />
-              </div>
-              <p>
-                <strong>{job.role}</strong>, {job.place}
-              </p>
-              {job.detail && <p>{job.detail}</p>}
-              <p className="text-small text-dim">{job.dates}</p>
-            </li>
-          );
-        })}
       </ul>
-    </div>
+      <h3 className="h-section">Before that</h3>
+      <ul className="jobs-past">
+        {earlier.map((job) => (
+          <li key={job.role}>
+            <strong>{job.role}</strong>
+            <span>{job.place}</span>
+            <span className="jobs-dates">{job.dates}</span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
