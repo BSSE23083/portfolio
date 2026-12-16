@@ -8,8 +8,6 @@ import { OBJECTS, TOUR, type ObjectId } from "@/config/objects";
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
 import { createWheelSteps } from "../wheelSteps";
-import { QuestHud } from "../game/QuestHud";
-import { useQuests } from "../game/quests";
 import { About } from "../screens/About";
 import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
@@ -44,7 +42,6 @@ export default function RoomExperience() {
   const focusSource = useRoom((s) => s.focusSource);
   const screenOpen = useRoom((s) => s.screenOpen);
   const setScreenOpen = useRoom((s) => s.setScreenOpen);
-  const mac = useQuests((s) => s.mac);
   const setFocus = useRoom((s) => s.setFocus);
   const setHovered = useRoom((s) => s.setHovered);
   const toggleTheme = useRoom((s) => s.toggleTheme);
@@ -124,8 +121,6 @@ export default function RoomExperience() {
 
   useEffect(() => {
     screenOpenRef.current = screenOpen;
-    const { focus: at } = useRoom.getState();
-    if (screenOpen && at) useQuests.getState().find(at); // opening a section counts towards the desk quest
   }, [screenOpen]);
 
   // Once a screen fully covers the room, stop drawing the 3D scene behind it (keeps scrolling smooth).
@@ -218,7 +213,7 @@ export default function RoomExperience() {
     <div className={`fixed inset-0 overflow-clip ${flying && !screenOpen ? "is-flying" : ""}`}>
       {still ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/room-still.jpg" alt="Abdul at his desk under a warm lamp" className={`absolute inset-0 h-full w-full object-cover object-[62%_center] ${mac ? "contrast-200 grayscale" : ""}`} />
+        <img src="/room-still.jpg" alt="Abdul at his desk under a warm lamp" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />
       ) : (
       <Canvas
         shadows
@@ -383,8 +378,6 @@ export default function RoomExperience() {
           </button>
         ))}
       </nav>
-
-      <QuestHud visible={ready && focus === null} />
 
       {/* Day / night: one icon button, bottom right of the home screen (same as pulling the lamp cord) */}
       <button

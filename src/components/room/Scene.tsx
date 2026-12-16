@@ -8,9 +8,7 @@ import gsap from "gsap";
 import * as THREE from "three";
 import { CAMERA, LIGHTS, SEAT } from "@/config/scene.config";
 import { OBJECTS } from "@/config/objects";
-import { useQuests } from "../game/quests";
 import { useRoom } from "../store";
-import { MacEffect } from "./MacEffect";
 import { Room } from "./Room";
 import { Curtains } from "./Curtains";
 import { Desk, DESK_TOP, RISER_TOP } from "./Desk";
@@ -33,7 +31,6 @@ export function Scene({ lite = false }: { lite?: boolean }) {
   const theme = useRoom((s) => s.theme);
   const toggleTheme = useRoom((s) => s.toggleTheme);
   const focus = useRoom((s) => s.focus);
-  const mac = useQuests((s) => s.mac);
   const lights = LIGHTS[theme];
 
   return (
@@ -96,7 +93,6 @@ export function Scene({ lite = false }: { lite?: boolean }) {
         {lite ? <></> : <Bloom intensity={lights.bloom} luminanceThreshold={1} luminanceSmoothing={0.2} mipmapBlur />}
         <Vignette eskil={false} offset={0.25} darkness={lights.vignette} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-        {mac ? <MacEffect size={lite ? 3 : 2} /> : <></>}
       </EffectComposer>
     </Selection>
   );

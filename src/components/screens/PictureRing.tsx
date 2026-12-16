@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import imageSizes from "@/content/image-sizes.json";
 import { PICTURE_COLORS } from "@/content/picture-colors";
-import { useQuests } from "../game/quests";
 import { useRoom } from "../store";
 import { SiteImage } from "./SiteImage";
 
@@ -83,14 +82,13 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
   const start = strip.centerOf(-RING.intro);
   const glow = useRef<HTMLCanvasElement>(null);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
-  const motion = useRef({ at: start, target: start, travelled: 0, frame: 0, last: 0 });
+  const motion = useRef({ at: start, target: start, frame: 0, last: 0 });
   const drag = useRef<{ x: number; from: number; moved: boolean; lastX: number; lastT: number; speed: number } | null>(null);
   const snapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const [front, setFront] = useState(0);
   const [large, setLarge] = useState(false);
   const open = useRoom((s) => s.screenOpen);
-  const find = useQuests((s) => s.find);
 
   /** Puts every picture in its place on the cylinder. */
   const draw = useCallback(() => {
@@ -125,17 +123,14 @@ export function PictureRing({ images, alt }: { images: string[]; alt: string }) 
     const tick = (now: number) => {
       const dt = Math.min(0.5, (now - m.last) / 1000);
       m.last = now;
-      const before = m.at;
       m.at += (m.target - m.at) * (still ? 1 : 1 - Math.exp(-RING.follow * dt));
       const settled = Math.abs(m.target - m.at) < 0.0005;
       if (settled) m.at = m.target; // lands exactly straight
-      m.travelled += Math.abs(m.at - before);
-      if (m.travelled >= strip.length - start) find("spin"); // all the way round by hand, after the opening spin
       draw();
       m.frame = settled ? 0 : requestAnimationFrame(tick);
     };
     m.frame = requestAnimationFrame(tick);
-  }, [draw, find, start, strip]);
+  }, [draw]);
 
   /** Turns on to a picture: 0 = the nearest one, 1 = the next, -1 = the one before. */
   const spinBy = useCallback(

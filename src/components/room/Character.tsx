@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS } from "@/config/scene.config";
@@ -154,36 +154,49 @@ function Head() {
   );
 }
 
-/** Locks of hair: size, position, rotation. They break up the smooth cap into full, wavy hair. */
-const LOCKS: [[number, number, number], [number, number, number], [number, number, number]][] = [
-  // Swept fringe: long locks from the parting (his left), all combed the same way and lifted off the forehead
-  [[0.052, 0.027, 0.05], [0.064, 0.099, -0.064], [0.35, -0.5, -0.5]],
-  [[0.076, 0.03, 0.046], [0.008, 0.108, -0.088], [0.4, 0.05, 0.16]],
-  [[0.066, 0.027, 0.046], [-0.046, 0.094, -0.078], [0.4, 0.45, 0.42]],
-  // Full on top, combed over in the same direction
-  [[0.094, 0.036, 0.062], [-0.006, 0.128, -0.04], [0.15, 0.15, 0.12]],
-  [[0.1, 0.04, 0.082], [0, 0.12, 0.016], [-0.1, 0, 0.04]],
-  // Sides: as thick as the top, down to the ears and smooth towards the back
-  [[0.034, 0.056, 0.06], [0.098, 0.056, -0.012], [0.15, 0, 0.2]],
-  [[0.034, 0.056, 0.06], [-0.098, 0.056, -0.012], [0.15, 0, -0.2]],
-  [[0.05, 0.088, 0.078], [0.084, 0.03, 0.05], [0, 0, 0.06]],
-  [[0.05, 0.088, 0.078], [-0.084, 0.03, 0.05], [0, 0, -0.06]],
-  // Back, down to the neck
-  [[0.1, 0.085, 0.056], [0, -0.03, 0.083], [-0.25, 0, 0]],
-];
+/**
+ * Simple, neat hair as one smooth shape that follows the head.
+ * The hairline is high at the forehead (slightly slanted), reaches the ears at the sides and the neck at the back.
+ */
+function makeHair() {
+  const around = 64;
+  const down = 24;
+  const positions: number[] = [];
+  const index: number[] = [];
+  const deg = Math.PI / 180;
+  const ease = THREE.MathUtils.smoothstep;
+  for (let a = 0; a <= around; a++) {
+    const turn = (a / around) * Math.PI * 2 - Math.PI; // 0 = front, +-PI = back
+    const side = Math.abs(turn) / deg;
+    const hairline = 57 + Math.sin(turn) * 5 + 36 * ease(side, 38, 78) + 34 * ease(side, 105, 160);
+    const front = 1 - ease(side, 20, 95);
+    for (let d = 0; d <= down + 1; d++) {
+      const end = d > down; // one extra ring tucks the edge into the head
+      const angle = (Math.min(d, down) / down) * hairline;
+      const edge = ease(hairline - angle, 0, 16);
+      const thick = end ? -0.004 : 0.007 + 0.013 * edge + 0.008 * front * edge * ease(angle, 5, 40);
+      const [rx, ry, rz] = HEAD.map((r) => r + thick);
+      const ring = Math.sin(angle * deg);
+      positions.push(Math.sin(turn) * ring * rx, Math.cos(angle * deg) * ry, -Math.cos(turn) * ring * rz);
+      if (a < around && d <= down) {
+        const at = a * (down + 2) + d;
+        index.push(at, at + 1, at + down + 2, at + 1, at + down + 3, at + down + 2);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 function Hair() {
+  const geometry = useMemo(makeHair, []);
   return (
-    <>
-      {/* The cap is tipped back: high at the forehead, low at the neck */}
-      <mesh scale={[0.127, 0.138, 0.131]} rotation={[0.7, 0, 0]} castShadow receiveShadow>
-        <sphereGeometry args={[1, 36, 24, 0, Math.PI * 2, 0, 1.7]} />
-        <meshStandardMaterial color={COLORS.hair} roughness={0.6} side={THREE.DoubleSide} />
-      </mesh>
-      {LOCKS.map(([size, position, rotation], i) => (
-        <Ball key={i} size={size} position={position} rotation={rotation} color={COLORS.hair} roughness={0.6} />
-      ))}
-    </>
+    <mesh geometry={geometry} castShadow receiveShadow>
+      <meshStandardMaterial color={COLORS.hair} roughness={0.62} side={THREE.DoubleSide} />
+    </mesh>
   );
 }
 

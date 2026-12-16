@@ -3,7 +3,6 @@
 import { create } from "zustand";
 import type { ObjectId } from "@/config/objects";
 import type { ThemeName } from "@/config/scene.config";
-import { useQuests } from "./game/quests";
 
 type RoomState = {
   /** "dark" (night, lamp on) is the default. Shared by the 3D room and the 2D pages. */
@@ -29,10 +28,7 @@ type RoomState = {
 export const useRoom = create<RoomState>((set) => ({
   theme: "dark",
   setTheme: (theme) => set({ theme }),
-  toggleTheme: () => {
-    useQuests.getState().find("lamp");
-    set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" }));
-  },
+  toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
 
   focus: null,
   focusSource: "click",

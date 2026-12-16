@@ -1164,153 +1164,6 @@ body {
   line-height: 1.4;
 }
 
-/* ---------- Desk quest ---------- */
-
-.quest {
-  position: absolute;
-  left: 4rem;
-  bottom: 2rem;
-  z-index: 25;
-  transition: opacity 0.5s ease;
-}
-.quest.is-hidden {
-  opacity: 0;
-}
-.quest-button {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  background: var(--cream);
-  color: var(--navy);
-  border: 1.5px solid #111;
-  border-radius: 999px;
-  box-shadow: 0 4px 0 var(--red), 0 4px 0 1.5px #111;
-  font-size: 0.85rem;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-.quest-button:hover {
-  transform: translateY(1px);
-}
-.quest-button:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--red), 0 1px 0 1.5px #111;
-}
-.quest-cells {
-  display: grid;
-  grid-template-columns: repeat(3, 7px);
-  gap: 2px;
-}
-.quest-cells i {
-  height: 7px;
-  background: rgba(43, 64, 102, 0.22);
-  transition: background 0.4s ease;
-}
-.quest-cells i.is-on {
-  background: var(--red);
-}
-.quest-note {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 0.9rem);
-  width: max-content;
-  max-width: min(20rem, calc(100vw - 3rem));
-  padding: 0.55rem 1rem;
-  background: var(--cream-light);
-  color: var(--navy);
-  border: 1.5px solid #111;
-  border-radius: 12px;
-  font-size: var(--fs-small);
-  opacity: 0;
-  transform: translateY(10px) scale(0.9);
-  transform-origin: left bottom;
-  transition: opacity 0.2s ease, transform 0.35s var(--ease-spring);
-  pointer-events: none;
-}
-.quest-note.is-open {
-  opacity: 1;
-  transform: none;
-}
-.quest-tick {
-  color: var(--red-dark);
-  font-weight: 700;
-}
-.quest-panel {
-  position: absolute;
-  left: 4rem;
-  bottom: 5.75rem;
-  z-index: 26;
-  width: min(22rem, calc(100vw - 2rem));
-  opacity: 0;
-  visibility: hidden;
-  transform: scale(0.3);
-  transform-origin: 3rem 100%;
-  transition: transform 0.22s var(--ease-in), opacity 0.15s linear 0.07s, visibility 0s 0.22s;
-}
-.quest-panel.is-open {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition: transform 0.45s var(--ease-spring), opacity 0.12s linear;
-}
-.quest-panel .window {
-  max-height: calc(100dvh - 8rem);
-}
-.quest-panel .window-body {
-  padding: 1.1rem 1.25rem 1.25rem;
-}
-.quest-row {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  width: 100%;
-  min-height: 2.25rem;
-  text-align: left;
-  font-size: 0.95rem;
-}
-.quest-row:hover {
-  color: var(--red-dark);
-}
-.quest-row i {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 1.1rem;
-  height: 1.1rem;
-  border: 2px solid var(--navy);
-  font-style: normal;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.quest-row.is-on i {
-  background: var(--navy);
-  color: var(--cream-light);
-}
-.float-button.is-prize {
-  background: var(--red);
-  color: #fff;
-}
-.confetti {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  overflow: hidden;
-  pointer-events: none;
-}
-.confetti i {
-  position: absolute;
-  top: -14px;
-  width: 10px;
-  height: 10px;
-  animation: confetti 1.8s steps(22) both;
-}
-@keyframes confetti {
-  to {
-    transform: translateY(105vh) rotate(180deg);
-  }
-}
-
 /* ---------- Old Macintosh cursors (drawn by scripts/make-cursors.py) ---------- */
 
 @media (pointer: fine) {
@@ -1394,36 +1247,6 @@ body {
   .jobs-past {
     grid-template-columns: 1fr;
   }
-  /* the desk quest sits above the day / night button */
-  .quest {
-    left: auto;
-    right: 1.5rem;
-    bottom: calc(6.25rem + env(safe-area-inset-bottom));
-  }
-  .quest-button {
-    width: 3rem;
-    height: 3rem;
-    padding: 0;
-    justify-content: center;
-  }
-  .quest-button > .font-heading {
-    display: none;
-  }
-  .quest-note {
-    left: auto;
-    right: 0;
-    transform-origin: right bottom;
-  }
-  .quest-panel {
-    left: 1rem;
-    right: 1rem;
-    width: auto;
-    bottom: calc(10.25rem + env(safe-area-inset-bottom));
-    transform-origin: calc(100% - 2rem) 100%;
-  }
-  .quest-panel .window {
-    max-height: calc(100dvh - 12rem);
-  }
 }
 
 /* ---------- Upright screens: phones and tablets held upright ---------- */
@@ -1503,14 +1326,11 @@ body {
   .sheet.is-open,
   .pop,
   .pop.is-open,
-  .deck-card,
-  .quest-panel,
-  .quest-panel.is-open {
+  .deck-card {
     transform: none;
     transition: opacity 0.2s linear;
   }
-  .zoom-rects,
-  .confetti {
+  .zoom-rects {
     display: none;
   }
   .deck-card.is-now .deck-content > *,
@@ -1521,5 +1341,4 @@ body {
     animation: none;
   }
 }
-
 
