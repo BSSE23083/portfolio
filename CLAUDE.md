@@ -3,6 +3,17 @@
 Project brief and **all decisions agreed with Abdul** (2026-11-16). Read this fully before building.
 Where this file and the original brief disagree, this file wins.
 
+## Revision 10 (2026-12-16): modern pass with an 80s Macintosh feel
+
+Not pushed or deployed until Abdul approves it.
+
+- **Opening a screen:** outlines grow from the object while the camera flies (`.zoom-rects`), then the screen scales up from the middle (`.sheet`); closing shrinks it back. Small windows spring open in turn (`.pop`, `--order`). Only transform and opacity animate. Motion curves are the `--ease-*` variables in `globals.css`. `screenOpen` now lives in the store.
+- **Generative AI = spinning ring** (`PictureRing.tsx`), from Abdul's sketch: flat front picture, side pictures nearly edge-on and slightly taller (the ring curves towards the viewer). Spins by scroll, drag / swipe, side-picture click, arrow keys. Clicking the front picture shows it large and uncropped. Tune it in `RING` and `place()`.
+- **About** (`About.tsx`): on wide screens four windows around Abdul that can be dragged by the title bar (about me, toolbox with tabs, awards, experience as a time line), a speech bubble, and contact buttons. Phones get the same pieces as one page. `certifications` in `about.ts` became `awards`.
+- **Windows:** pinstriped title bar with a centered name.
+- **Cursors:** 1-bit arrow, pointing hand, open / closed hand, and wrist watch while the camera flies. Drawn by `scripts/make-cursors.py` into `public/cursors`; set at the end of the desktop styles in `globals.css`. Do not add `cursor: pointer` in CSS; use a button / link or `.cursor-hand`.
+- **Desk quest** (`src/components/game/`): nine things to find (seven sections, the lamp cord, a full ring spin), saved in the browser (`desk-quest`). Finds are announced only back at the desk. Finding all unlocks **1984 mode**, a dotted black-and-white view of the room (`MacEffect.tsx`).
+
 ## Revision 9 (2026-11-30): phone layout
 
 - **Phone header** (`Nav.tsx`, below 768px): cream logo left, cream "Portfolio" wordmark centered (`public/wordmark-portfolio-cream.png`), menu button right styled like the navbar (cream, black outline, red under-shadow; turns into an X). The desktop navbar is unchanged.

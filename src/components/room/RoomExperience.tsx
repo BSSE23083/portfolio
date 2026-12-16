@@ -5,10 +5,12 @@ import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { CAMERA } from "@/config/scene.config";
 import { OBJECTS, TOUR, type ObjectId } from "@/config/objects";
-import { ABOUT } from "@/content/about";
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
-import { AboutLeft, AboutRight, ContactList, SCREENS } from "../screens/Screens";
+import { QuestHud } from "../game/QuestHud";
+import { useQuests } from "../game/quests";
+import { AboutDesktop } from "../screens/About";
+import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
 import { Scene } from "./Scene";
 
@@ -17,14 +19,13 @@ const MENU: ObjectId[] = TOUR; // same order as the scroll tour
 
 /**
  * The home page: only the 3D room.
- *  - Click an object (or a navbar button): the camera flies to it, waits a second, then its screen pops up from below.
+ *  - Click an object (or a navbar button): the camera flies to it, waits a second, then its screen grows out of it.
  *  - Scroll: steps the camera through the tour (monitor, VR headset, sketchbook, camera) without opening screens.
  */
 export default function RoomExperience() {
   const [ready, setReady] = useState(false);
   const [lite, setLite] = useState(false);
   const [touched, setTouched] = useState(false);
-  const [screenOpen, setScreenOpen] = useState(false);
   const [shown, setShown] = useState<ObjectId | null>(null); // keeps a screen's content while it slides away
   const [showSketch, setShowSketch] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -36,6 +37,9 @@ export default function RoomExperience() {
 
   const focus = useRoom((s) => s.focus);
   const focusSource = useRoom((s) => s.focusSource);
+  const screenOpen = useRoom((s) => s.screenOpen);
+  const setScreenOpen = useRoom((s) => s.setScreenOpen);
+  const mac = useQuests((s) => s.mac);
   const setFocus = useRoom((s) => s.setFocus);
   const setHovered = useRoom((s) => s.setHovered);
   const toggleTheme = useRoom((s) => s.toggleTheme);
@@ -81,7 +85,7 @@ export default function RoomExperience() {
     };
   }, [ready]);
 
-  // After a click: the camera flies in and the object's screen slides up (after CAMERA.screenDelay).
+  // After a click: the camera flies in and the object's screen opens (after CAMERA.screenDelay).
   useEffect(() => {
     setScreenOpen(false);
     if (!focus) return;
@@ -91,10 +95,12 @@ export default function RoomExperience() {
     if (focusSource !== "click" || !OBJECTS[focus].screen) return;
     const timer = setTimeout(() => setScreenOpen(true), CAMERA.screenDelay * 1000);
     return () => clearTimeout(timer);
-  }, [focus, focusSource]);
+  }, [focus, focusSource, setScreenOpen]);
 
   useEffect(() => {
     screenOpenRef.current = screenOpen;
+    const { focus: at } = useRoom.getState();
+    if (screenOpen && at) useQuests.getState().find(at); // opening a section counts towards the desk quest
   }, [screenOpen]);
 
   // Once a screen fully covers the room, stop drawing the 3D scene behind it (keeps scrolling smooth).
@@ -172,13 +178,15 @@ export default function RoomExperience() {
   const isContact = shown === "phone";
   const touring = focus !== null && focusSource === "scroll";
   const frameless = Boolean(shownScreen?.frameless);
+  // Between the click and the screen opening: outlines grow out of the object and the cursor is the wrist watch.
+  const flying = focus !== null && focusSource === "click" && Boolean(OBJECTS[focus].screen);
 
   return (
     // overflow-clip (not hidden): this layer can never be scrolled, not even when a button inside it gets focus.
-    <div className="fixed inset-0 overflow-clip">
+    <div className={`fixed inset-0 overflow-clip ${flying && !screenOpen ? "is-flying" : ""}`}>
       {still ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/room-still.jpg" alt="Abdul at his desk under a warm lamp" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />
+        <img src="/room-still.jpg" alt="Abdul at his desk under a warm lamp" className={`absolute inset-0 h-full w-full object-cover object-[62%_center] ${mac ? "contrast-200 grayscale" : ""}`} />
       ) : (
       <Canvas
         shadows
@@ -261,32 +269,27 @@ export default function RoomExperience() {
           (This layer sits under the windows; Escape does the same from the keyboard.) */}
       {screenOpen && <div aria-hidden className="absolute inset-0 z-[15]" onClick={close} />}
 
-      {/* About: heading above him, text either side (wide screens) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 top-24 z-20 hidden lg:block">
-        <h2 className={`rise font-heading absolute inset-x-0 top-2 text-center text-4xl text-[var(--cream)] [text-shadow:0_3px_0_#111] ${screenOpen && isAbout ? "is-open" : ""}`}>
-          {ABOUT.heading}
-        </h2>
-        <div className={`rise absolute bottom-6 left-6 top-20 w-[30vw] max-w-[27rem] ${screenOpen && isAbout ? "is-open" : ""}`}>
-          <Window file="about.exe" onClose={close} className="max-h-full">
-            <AboutLeft />
-          </Window>
+      {/* Outlines that grow from the object to the full screen, like opening an icon on the first Macintosh */}
+      {flying && (
+        <div key={focus} aria-hidden className="zoom-rects">
+          <i />
+          <i />
+          <i />
         </div>
-        <div className={`rise absolute bottom-6 right-6 top-20 w-[30vw] max-w-[27rem] ${screenOpen && isAbout ? "is-open" : ""}`}>
-          <Window file="experience.exe" onClose={close} className="max-h-full">
-            <AboutRight />
-          </Window>
-        </div>
-      </div>
+      )}
+
+      {/* About: windows around him (wide screens) */}
+      <AboutDesktop open={screenOpen && isAbout} onClose={close} />
 
       {/* Contact: a small card beside the phone */}
-      <div className={`rise absolute inset-x-4 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-20 md:inset-x-auto md:bottom-12 md:right-[8vw] md:w-[26rem] ${screenOpen && isContact ? "is-open" : ""}`}>
+      <div className={`pop absolute inset-x-4 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-20 md:inset-x-auto md:bottom-12 md:right-[8vw] md:w-[26rem] ${screenOpen && isContact ? "is-open" : ""}`}>
         <Window file="contact.exe" onClose={close}>
           <h2 className="h-screen-title mb-4">Contact</h2>
           <ContactList />
         </Window>
       </div>
 
-      {/* Every other screen pops up from below (About too, on small screens) */}
+      {/* Every other screen grows out of the object (About too, on small screens) */}
       <div
         className={`sheet ${frameless ? "is-full" : ""} ${isAbout ? "lg:hidden" : ""} ${screenOpen && !isContact ? "is-open" : ""}`}
         role="dialog"
@@ -345,6 +348,8 @@ export default function RoomExperience() {
           </button>
         ))}
       </nav>
+
+      <QuestHud visible={ready && focus === null} />
 
       {/* Day / night: one icon button, bottom right of the home screen (same as pulling the lamp cord) */}
       <button

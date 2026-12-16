@@ -46,11 +46,11 @@ export function Interactive({ id, labelY = 0.2, bounce = 1, onActivate, children
   const over = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     useRoom.getState().setHovered(id);
-    document.body.style.cursor = "pointer";
+    document.body.classList.add("cursor-hand");
   };
   const out = () => {
     if (useRoom.getState().hovered === id) useRoom.getState().setHovered(null);
-    document.body.style.cursor = "";
+    document.body.classList.remove("cursor-hand");
   };
   const click = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * The retro window frame from Abdul's Figma design: grey title bar, three dots, file name on the right.
+ * The retro window frame from Abdul's Figma design: three dots and the file name,
+ * on a pinstriped title bar like the first Macintosh.
  *  - `tabs`: page buttons under the title bar (used when a screen has several pages).
  *  - `tone`: "dark" for the dark screens.
  *  - `flush`: the content handles its own padding and backgrounds (full-width images and bands).
@@ -14,6 +15,7 @@ export function Window({
   tabs,
   activeTab = 0,
   onTab,
+  closeLabel = "Close and go back to the desk",
   className = "",
   children,
 }: {
@@ -24,13 +26,14 @@ export function Window({
   tabs?: string[];
   activeTab?: number;
   onTab?: (index: number) => void;
+  closeLabel?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className={`window ${tone === "dark" ? "is-dark" : ""} ${className}`}>
       <div className="window-bar">
-        <button onClick={onClose} aria-label="Close and go back to the desk" className="window-dot window-close" style={{ background: "#ff5f57" }} />
+        <button onClick={onClose} aria-label={closeLabel} className="window-dot window-close" style={{ background: "#ff5f57" }} />
         <span className="window-dot" style={{ background: "#febc2e" }} />
         <span className="window-dot" style={{ background: "#28c840" }} />
         <span className="window-file">{file}</span>

@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { ScreenId } from "@/config/objects";
-import { ABOUT, CONTACT } from "@/content/about";
+import { CONTACT } from "@/content/about";
 import sizes from "@/content/image-sizes.json";
+import { AboutPage } from "./About";
+import { PictureRing } from "./PictureRing";
 import { SiteImage } from "./SiteImage";
 
 /**
@@ -15,32 +17,6 @@ function Shot({ name, alt, className = "" }: { name: ImageName; alt: string; cla
   const [width, height] = sizes[name];
   // eslint-disable-next-line @next/next/no-img-element
   return <SiteImage src={`/images/${name}.webp`} alt={alt} width={width} height={height} className={`block h-auto w-full ${className}`} />;
-}
-
-/** Images side by side at one shared height, filling the width exactly (no ragged edges). */
-function JustifiedRow({ images }: { images: [ImageName, string][] }) {
-  return (
-    <div className="justified-row">
-      {images.map(([name, alt]) => {
-        const [width, height] = sizes[name];
-        return (
-          <div key={name} style={{ flex: width / height, aspectRatio: `${width} / ${height}` }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <SiteImage src={`/images/${name}.webp`} alt={alt} />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-12 first:mt-0">
-      <h3 className="h-section">{title}</h3>
-      {children}
-    </section>
-  );
 }
 
 /* ---------- Monitor: user interface ---------- */
@@ -200,26 +176,26 @@ function IllustrationsPage() {
   );
 }
 
-/* ---------- Camera: generative AI (rows as in the Figma frame) ---------- */
+/* ---------- Camera: generative AI (a spinning ring of pictures) ---------- */
 
-const AI = "AI-generated furniture and interior visual";
+const GENAI: ImageName[] = [
+  "genai-door-garden",
+  "genai-trolley-model",
+  "genai-cove-1",
+  "genai-doors",
+  "genai-library",
+  "genai-trolley",
+  "genai-maison-bed",
+  "genai-living-room",
+  "genai-desk",
+  "genai-arch-dining",
+  "genai-cove-2",
+  "genai-axis-table",
+  "genai-round-tables",
+];
 
 function GenAiScreen() {
-  return (
-    <div className="px-[5%] pb-20 pt-12">
-      <h2 className="text-small text-center tracking-[0.2em] text-[#cfc8b8]">generative ai</h2>
-      <div className="mx-auto mt-10 max-w-[52rem]">
-        <JustifiedRow images={[["genai-door-garden", AI]]} />
-        <JustifiedRow images={[["genai-trolley-model", AI], ["genai-trolley", AI]]} />
-        <JustifiedRow images={[["genai-doors", AI], ["genai-living-room", AI]]} />
-        <JustifiedRow images={[["genai-library", AI], ["genai-desk", AI]]} />
-        <JustifiedRow images={[["genai-cove-1", AI]]} />
-        <JustifiedRow images={[["genai-cove-2", AI], ["genai-maison-bed", AI]]} />
-        <JustifiedRow images={[["genai-round-tables", AI], ["genai-axis-table", AI]]} />
-        <JustifiedRow images={[["genai-arch-dining", AI]]} />
-      </div>
-    </div>
-  );
+  return <PictureRing images={GENAI} alt="AI-generated furniture and interior visual" />;
 }
 
 /* ---------- Books: three separate pages ---------- */
@@ -310,90 +286,7 @@ function SocialPage() {
   );
 }
 
-/* ---------- Character: about (two halves, shown either side of him on wide screens) ---------- */
-
-export function AboutLeft() {
-  return (
-    <>
-      <p className="text-body">{ABOUT.bio}</p>
-      <Block title="Education">
-        <p className="text-body">
-          <strong>{ABOUT.education.school}</strong>
-          <br />
-          {ABOUT.education.degree}
-        </p>
-      </Block>
-      <Block title="Tools/Frameworks">
-        <p className="text-dim text-small mb-1.5">Design</p>
-        <div className="flex flex-wrap gap-1.5">
-          {ABOUT.tools.design.map((tool) => (
-            <span key={tool} className="chip">
-              {tool}
-            </span>
-          ))}
-        </div>
-        <p className="text-dim text-small mb-1.5 mt-3">Dev</p>
-        <div className="flex flex-wrap gap-1.5">
-          {ABOUT.tools.dev.map((tool) => (
-            <span key={tool} className="chip">
-              {tool}
-            </span>
-          ))}
-        </div>
-      </Block>
-      <Block title="Certifications">
-        <ul className="text-body">
-          {ABOUT.certifications.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </Block>
-      <Block title="Languages">
-        <ul className="bullet-list flex flex-wrap gap-x-5">
-          {ABOUT.languages.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </Block>
-    </>
-  );
-}
-
-export function AboutRight() {
-  return (
-    <>
-      <Block title="Experience">
-        <ul className="timeline">
-          {ABOUT.experience.map((job) => (
-            <li key={job.role}>
-              <strong>{job.role}</strong>
-              {job.detail && (
-                <>
-                  <br />
-                  <strong>{job.detail}</strong>
-                </>
-              )}
-              <br />
-              {job.place}
-              <br />
-              <span className="text-dim">{job.dates}</span>
-            </li>
-          ))}
-        </ul>
-      </Block>
-      <Block title="Skills">
-        <ul className="bullet-list">
-          {ABOUT.skills.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </Block>
-      <Block title="Contact">
-        <ContactList />
-      </Block>
-    </>
-  );
-}
+/* ---------- Phone: contact ---------- */
 
 export function ContactList() {
   return (
@@ -437,13 +330,7 @@ export const SCREENS: Record<ScreenId, { frameless?: boolean; pages: Page[] }> =
     pages: [
       {
         label: "About",
-        render: () => (
-          <div className="pad">
-            <h2 className="h-screen-title mb-5">{ABOUT.heading}</h2>
-            <AboutLeft />
-            <AboutRight />
-          </div>
-        ),
+        render: () => <AboutPage />,
       },
     ],
   },
