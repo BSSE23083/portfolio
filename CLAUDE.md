@@ -10,6 +10,7 @@ Where this file and the original brief disagree, this file wins.
 - **Desk quest removed** (badge, checklist, 1984 mode): Abdul did not like the achievement badge. Ignore the desk quest notes in Revision 10.
 - **Experience window:** current roles as two cards, earlier ones as a list. Abdul rejected the Gantt-style bars.
 - **The character is round and smooth** (Abdul's request: round face and arms): sphere head with hair, eyes and a small smile, tube arms, hands with fingers, soft torso, legs and shoes, built from `Ball`, `Pill` and `SoftBox` (`primitives.tsx`). The room itself stays angular. Keep his overall measurements: the seat, desk and laptop clearances depend on them.
+- **About windows (2026-12-17):** scrolling to the end of a window's text and scrolling on brings the next window, also without pausing or moving the cursor (`settle` in `wheelSteps.ts`). One strong scroll never skips unread text.
 
 ## Revision 12 (2026-12-16)
 
