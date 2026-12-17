@@ -2,8 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Bloom, EffectComposer, N8AO, Outline, Selection, ToneMapping, Vignette } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
 import gsap from "gsap";
 import * as THREE from "three";
 import { CAMERA, LIGHTS, SEAT } from "@/config/scene.config";
@@ -20,13 +18,14 @@ import { Lamp } from "./Lamp";
 import { Interactive } from "./Interactive";
 import { Trophies } from "./Trophies";
 import { StaticMerge } from "./StaticMerge";
+import { RoomRenderer } from "./RoomRenderer";
 
 const damp = THREE.MathUtils.damp;
 
 // Camera moves follow real time even if a frame is slow (no slow-motion catch-up).
 gsap.ticker.lagSmoothing(0);
 
-/** `lite` turns off the heavier effects (used on phones and weaker devices). */
+/** `lite`: smaller shadow picture (used on phones and weaker devices). */
 export function Scene({ lite = false }: { lite?: boolean }) {
   const theme = useRoom((s) => s.theme);
   const toggleTheme = useRoom((s) => s.toggleTheme);
@@ -34,7 +33,7 @@ export function Scene({ lite = false }: { lite?: boolean }) {
   const lights = LIGHTS[theme];
 
   return (
-    <Selection>
+    <>
       <color attach="background" args={[lights.background]} />
       <CameraRig />
       {process.env.NODE_ENV === "development" && <DevStillCapture />}
@@ -87,14 +86,8 @@ export function Scene({ lite = false }: { lite?: boolean }) {
 
       <SeatedAbdul waving={focus === "character"} />
 
-      <EffectComposer multisampling={lite ? 0 : 4} autoClear={false} enableNormalPass={false}>
-        {lite ? <></> : <N8AO aoRadius={0.35} intensity={1.6} distanceFalloff={0.6} quality="medium" halfRes />}
-        <Outline blur edgeStrength={5} visibleEdgeColor={0xffd9a0} hiddenEdgeColor={0x8a6a3a} xRay />
-        {lite ? <></> : <Bloom intensity={lights.bloom} luminanceThreshold={1} luminanceSmoothing={0.2} mipmapBlur />}
-        <Vignette eskil={false} offset={0.25} darkness={lights.vignette} />
-        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      </EffectComposer>
-    </Selection>
+      <RoomRenderer vignette={lights.vignette} />
+    </>
   );
 }
 
@@ -167,6 +160,28 @@ function DevStillCapture() {
       zoomTrace.current = null;
     }
   });
+
+  // Development only: "measure-gpu" draws 60 frames as fast as possible and logs the real time per frame
+  // (reading one pixel back makes the browser wait until the graphics card is done).
+  const advance = useThree((state) => state.advance);
+  useEffect(() => {
+    const run = () => {
+      const ctx = gl.getContext();
+      const pixel = new Uint8Array(4);
+      const info = ctx.getExtension("WEBGL_debug_renderer_info");
+      const draw = () => {
+        advance(performance.now());
+        ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, pixel);
+      };
+      for (let i = 0; i < 6; i++) draw();
+      const start = performance.now();
+      for (let i = 0; i < 60; i++) draw();
+      const ms = (performance.now() - start) / 60;
+      console.info(`gpu: ${ms.toFixed(2)} ms/frame at ${gl.domElement.width}x${gl.domElement.height}, ${info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : "?"}`);
+    };
+    window.addEventListener("measure-gpu", run);
+    return () => window.removeEventListener("measure-gpu", run);
+  }, [gl, advance]);
 
   // Development only: the "measure-perf" event logs draw calls, triangles and CPU time over the next 60 frames.
   const perf = useRef<{ frames: number; start: number; cpu: number; calls: number; tris: number } | null>(null);

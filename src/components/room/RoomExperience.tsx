@@ -47,7 +47,7 @@ export default function RoomExperience() {
   const toggleTheme = useRoom((s) => s.toggleTheme);
   const theme = useRoom((s) => s.theme);
 
-  // Lighter rendering on phones and touch devices. ?quality=low or ?quality=high forces it.
+  // A smaller shadow picture on phones and touch devices. ?quality=low or ?quality=high forces it.
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     // No WebGL (or ?still=1 to preview): show a still picture of the room instead. Every screen still opens.
@@ -220,7 +220,7 @@ export default function RoomExperience() {
         dpr={dpr}
         frameloop={paused ? "never" : "demand"} // PaceFrames asks for each frame
         camera={{ fov: CAMERA.fov, near: 0.1, far: 30, position: CAMERA.overview.position }}
-        gl={{ antialias: lite, powerPreference: "high-performance" }}
+        gl={{ antialias: true, stencil: true, alpha: false, powerPreference: "high-performance" }}
         style={{ touchAction: "none" }}
         onCreated={() => setReady(true)}
         onPointerMissed={() => setHovered(null)}
@@ -228,16 +228,8 @@ export default function RoomExperience() {
         role="img"
       >
         <Suspense fallback={null}>
-          {/* If the frame rate stays low, switch off the heavier effects automatically. */}
-          <PerformanceMonitor
-            bounds={() => [40, 200]}
-            flipflops={2}
-            onDecline={() => {
-              // First lower the resolution a step (barely visible); only then switch off the heavier effects.
-              if (dpr > 1.25) setDpr(1.25);
-              else setLite(true);
-            }}
-          />
+          {/* If the frame rate stays low, lower the resolution in steps (down to 1 = not sharper than the screen's layout). */}
+          <PerformanceMonitor bounds={() => [50, 200]} flipflops={3} onDecline={() => setDpr((now) => (now > 1.25 ? 1.25 : Math.min(now, 1)))} />
           {!paused && <PaceFrames />}
           <Scene lite={lite} />
         </Suspense>

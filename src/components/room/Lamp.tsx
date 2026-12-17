@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS, LAMP, LIGHTS, ROOM, SHADOWS, type ThemeName } from "@/config/scene.config";
-import { Cyl } from "./primitives";
+import { Cyl, useCanvasTexture } from "./primitives";
 import { Interactive } from "./Interactive";
 
 /**
@@ -24,6 +24,16 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
     o.position.set(x + 0.12, 0, z);
     return o;
   }, [x, z]);
+
+  const glow = useCanvasTexture(128, 128, (ctx, w) => {
+    const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.2, "rgba(255,255,255,0.55)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.14)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, w);
+  });
 
   // The pull cord dips when tugged, then springs back.
   useFrame((_, dt) => {
@@ -50,14 +60,19 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
       </mesh>
       <mesh position={[0, -0.03, 0]}>
         <cylinderGeometry args={[0.048, 0.196, 0.15, 12, 1, true]} />
-        <meshBasicMaterial color={light.color} side={THREE.BackSide} toneMapped={false} />
+        <meshBasicMaterial color={light.color} side={THREE.BackSide} />
       </mesh>
 
       {/* Bulb (bright enough to bloom) */}
       <mesh position={[0, -0.05, 0]}>
         <icosahedronGeometry args={[0.04, 1]} />
-        <meshBasicMaterial color={new THREE.Color(light.color).multiplyScalar(theme === "dark" ? 2.4 : 1.2)} toneMapped={false} />
+        <meshBasicMaterial color={new THREE.Color(light.color).multiplyScalar(theme === "dark" ? 2.4 : 1.2)} />
       </mesh>
+
+      {/* Its glow: a soft round picture that always faces the camera */}
+      <sprite position={[0, -0.07, 0]} scale={0.62}>
+        <spriteMaterial map={glow} color={light.color} opacity={LIGHTS[theme].bloom} blending={THREE.AdditiveBlending} transparent depthWrite={false} />
+      </sprite>
 
       {/* Pull cord (clickable, with a generous invisible hit area) */}
       <Interactive id="lamp" onActivate={handlePull} labelY={-0.42} position={[0.13, -0.1, 0.06]}>

@@ -30,7 +30,7 @@ export function Laptop(props: GroupProps) {
         <Box size={[0.33, 0.215, 0.008]} position={[0, 0.1075, 0]} color={COLORS.laptop} metalness={0.1} roughness={0.7} />
         <mesh position={[0, 0.108, 0.0045]}>
           <planeGeometry args={[0.31, 0.195]} />
-          <meshBasicMaterial map={screen} toneMapped={false} />
+          <meshBasicMaterial map={screen} />
         </mesh>
       </group>
     </group>
@@ -63,7 +63,7 @@ export function Phone({ on = false, ...props }: GroupProps & { on?: boolean }) {
       <Box size={[0.076, 0.009, 0.158]} position={[0, 0.0045, 0]} color={COLORS.phone} roughness={0.4} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0092, 0]}>
         <planeGeometry args={[0.068, 0.148]} />
-        <meshBasicMaterial color={on ? "#9fd0ff" : "#22252e"} toneMapped={!on} />
+        <meshBasicMaterial color={on ? "#9fd0ff" : "#22252e"} />
       </mesh>
     </group>
   );

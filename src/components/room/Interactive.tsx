@@ -3,7 +3,6 @@
 import { useRef, type ReactNode } from "react";
 import { useFrame, type ThreeElements, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { Select } from "@react-three/postprocessing";
 import type * as THREE from "three";
 import { BOUNCE } from "@/config/scene.config";
 import { OBJECTS, type ObjectId } from "@/config/objects";
@@ -60,8 +59,8 @@ export function Interactive({ id, labelY = 0.2, bounce = 1, onActivate, children
   };
 
   return (
-    <Select enabled={hovered}>
-      <group {...props} onPointerOver={over} onPointerOut={out} onClick={click}>
+    <>
+      <group name={`interactive-${id}`} {...props} onPointerOver={over} onPointerOut={out} onClick={click}>
         <group ref={inner}>{children}</group>
         {hovered && !focused && (
           <Html position={[0, labelY, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: "none" }}>
@@ -72,6 +71,6 @@ export function Interactive({ id, labelY = 0.2, bounce = 1, onActivate, children
           </Html>
         )}
       </group>
-    </Select>
+    </>
   );
 }

@@ -49,7 +49,7 @@ function Window({ theme }: { theme: ThemeName }) {
     <group position={[cx, cy, 0]}>
       <mesh position={[0, 0, 0.006]}>
         <planeGeometry args={[w, h]} />
-        <meshBasicMaterial color={LIGHTS[theme].window} toneMapped={false} />
+        <meshBasicMaterial color={LIGHTS[theme].window} />
       </mesh>
       {/* Frame */}
       <Box size={[w + 0.1, 0.05, 0.04]} position={[0, h / 2, 0.02]} color={COLORS.windowFrame} />

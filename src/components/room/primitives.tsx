@@ -66,11 +66,11 @@ export function Cyl({ radius, height, color, segments = 10, open = false, emissi
 
 type SoftProps = MeshProps & { color: string; roughness?: number; metalness?: number };
 
-/** A smooth ball, or an egg shape when the three radii differ. Used for the character. */
-export function Ball({ size, color, roughness = 0.75, metalness = 0, ...props }: SoftProps & { size: [number, number, number] }) {
+/** A smooth ball, or an egg shape when the three radii differ. `detail`: segments around, more for large ones. */
+export function Ball({ size, color, roughness = 0.75, metalness = 0, detail = 16, ...props }: SoftProps & { size: [number, number, number]; detail?: number }) {
   return (
     <mesh castShadow receiveShadow scale={size} {...props}>
-      <sphereGeometry args={[1, 32, 24]} />
+      <sphereGeometry args={[1, detail, Math.round(detail * 0.75)]} />
       <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
     </mesh>
   );
@@ -80,7 +80,7 @@ export function Ball({ size, color, roughness = 0.75, metalness = 0, ...props }:
 export function Pill({ radius, height, color, roughness = 0.75, metalness = 0, ...props }: SoftProps & { radius: number; height: number }) {
   return (
     <mesh castShadow receiveShadow {...props}>
-      <capsuleGeometry args={[radius, height - radius * 2, 8, 20]} />
+      <capsuleGeometry args={[radius, height - radius * 2, radius < 0.02 ? 3 : 5, radius < 0.02 ? 8 : 16]} />
       <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
     </mesh>
   );
@@ -89,7 +89,7 @@ export function Pill({ radius, height, color, roughness = 0.75, metalness = 0, .
 /** A box with soft, round edges. */
 export function SoftBox({ size, radius, color, roughness = 0.85, ...props }: SoftProps & { size: [number, number, number]; radius: number }) {
   return (
-    <RoundedBox args={size} radius={radius} smoothness={5} castShadow receiveShadow {...(props as object)}>
+    <RoundedBox args={size} radius={radius} smoothness={3} castShadow receiveShadow {...(props as object)}>
       <meshStandardMaterial color={color} roughness={roughness} />
     </RoundedBox>
   );

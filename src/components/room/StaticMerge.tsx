@@ -69,6 +69,7 @@ export function StaticMerge({ children }: { children: ReactNode }) {
       const mesh = new THREE.Mesh(geometry, bucket.material.clone());
       mesh.castShadow = bucket.castShadow;
       mesh.receiveShadow = bucket.receiveShadow;
+      mesh.raycast = () => {}; // the pointer is tested against the (simpler, hidden) originals
       merged.push(mesh);
       hiddenNow.push(...bucket.meshes);
     }

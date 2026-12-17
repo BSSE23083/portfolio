@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS } from "@/config/scene.config";
 import { Ball, Box, Pill, SoftBox } from "./primitives";
+import { StaticMerge } from "./StaticMerge";
 import { SEAT_LIFT, SEAT_TOP } from "./Chair";
 
 const damp = THREE.MathUtils.damp;
@@ -75,7 +76,9 @@ export function Character({ waving = false }: { waving?: boolean }) {
 
   return (
     <group position={[0, SEAT_TOP, 0]}>
-      <Legs />
+      <StaticMerge>
+        <Legs />
+      </StaticMerge>
 
       {/* Torso leans slightly toward the desk */}
       <group ref={torso} position={[0, 0.02, 0.04]} rotation={[-0.1, 0, 0]}>
@@ -83,12 +86,14 @@ export function Character({ waving = false }: { waving?: boolean }) {
         <Pill radius={0.045} height={0.16} position={[0, 0.49, 0]} color={COLORS.skin} />
         {/* Collar */}
         <mesh position={[0, 0.472, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <torusGeometry args={[0.05, 0.013, 10, 28]} />
+          <torusGeometry args={[0.05, 0.013, 6, 20]} />
           <meshStandardMaterial color={COLORS.shirt} roughness={0.85} />
         </mesh>
 
         <group ref={head} position={[0, 0.515, 0]}>
-          <Head />
+          <StaticMerge>
+            <Head />
+          </StaticMerge>
         </group>
 
         {/* Left arm */}
@@ -113,12 +118,14 @@ function Arm({ side, forearmRef, handRef }: { side: 1 | -1; forearmRef: React.Re
       <group ref={forearmRef} position={[0, -0.27, 0]} rotation={[FOREARM, 0, 0]}>
         <Pill radius={0.039} height={0.31} position={[0, -0.12, 0]} color={COLORS.skin} />
         <group ref={handRef} position={[0, -0.285, 0.005]}>
+          <StaticMerge>
           <Ball size={[0.042, 0.045, 0.024]} color={COLORS.skin} />
           {/* Four fingers, slightly fanned, and a thumb on the inner side */}
           {[-1.5, -0.5, 0.5, 1.5].map((n) => (
             <Pill key={n} radius={0.0108} height={Math.abs(n) > 1 ? 0.058 : 0.07} position={[n * 0.0205, -0.052, 0]} rotation={[-0.12, 0, n * 0.1]} color={COLORS.skin} />
           ))}
           <Pill radius={0.012} height={0.056} position={[side * -0.044, -0.014, 0]} rotation={[0, 0, side * -0.75]} color={COLORS.skin} />
+          </StaticMerge>
         </group>
       </group>
     </>
@@ -132,7 +139,7 @@ const HEAD: [number, number, number] = [0.116, 0.126, 0.118];
 function Head() {
   return (
     <group position={[0, HEAD_Y, 0]}>
-      <Ball size={HEAD} color={COLORS.skin} />
+      <Ball size={HEAD} detail={32} color={COLORS.skin} />
 
       <Hair />
 
@@ -145,7 +152,7 @@ function Head() {
       ))}
       <Ball size={[0.0155, 0.017, 0.017]} position={[0, -0.02, -0.119]} color={COLORS.skin} />
       <mesh position={[0, -0.046, -0.1065]} rotation={[0.36, 0, Math.PI + 0.45]}>
-        <torusGeometry args={[0.027, 0.0032, 8, 20, Math.PI - 0.9]} />
+        <torusGeometry args={[0.027, 0.0032, 5, 14, Math.PI - 0.9]} />
         <meshStandardMaterial color="#6e3f2c" roughness={0.7} />
       </mesh>
 
@@ -159,8 +166,8 @@ function Head() {
  * The hairline is high at the forehead (slightly slanted), reaches the ears at the sides and the neck at the back.
  */
 function makeHair() {
-  const around = 64;
-  const down = 24;
+  const around = 48;
+  const down = 16;
   const positions: number[] = [];
   const index: number[] = [];
   const deg = Math.PI / 180;
@@ -209,7 +216,7 @@ function Glasses() {
         <group key={side} position={[side * 0.047, 0, 0.004]} rotation={[0, side * -0.28, 0]}>
           <Pill radius={0.0085} height={0.078} position={[0, 0.026, 0]} rotation={[0, 0, Math.PI / 2 - side * 0.09]} color={COLORS.glasses} roughness={0.4} />
           <mesh scale={[1.06, 0.95, 1]}>
-            <torusGeometry args={[0.032, 0.0026, 8, 36]} />
+            <torusGeometry args={[0.032, 0.0026, 5, 28]} />
             <meshStandardMaterial {...gold} />
           </mesh>
           <mesh scale={[1.06, 0.95, 1]}>

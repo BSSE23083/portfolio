@@ -38,7 +38,7 @@ export function Monitor(props: ThreeElements["group"]) {
           <Box size={[0.58, 0.345, 0.024]} color={COLORS.monitor} />
           <mesh position={[0, 0.004, 0.0125]}>
             <planeGeometry args={[0.555, 0.312]} />
-            <meshBasicMaterial map={screen} toneMapped={false} />
+            <meshBasicMaterial map={screen} />
           </mesh>
         </group>
       </StaticMerge>
