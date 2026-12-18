@@ -12,7 +12,7 @@ import { Interactive } from "./Interactive";
  * Clicking the pull cord calls `onPull` (light/dark toggle).
  */
 export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull?: () => void; lite?: boolean }) {
-  const mapSize = lite ? SHADOWS.mapSize / 2 : SHADOWS.mapSize; // smaller shadow map on phones
+  const mapSize = lite ? SHADOWS.mapSize / 4 : SHADOWS.mapSize; // smaller shadow picture on phones (1024)
   const light = LIGHTS[theme].lamp;
   const [x, y, z] = LAMP.position;
   const cordLength = ROOM.height - y - 0.07;

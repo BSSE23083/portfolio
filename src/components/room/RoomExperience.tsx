@@ -33,9 +33,11 @@ export default function RoomExperience() {
   const [showSketch, setShowSketch] = useState(false);
   const [paused, setPaused] = useState(false);
   // Render resolution, in device pixels per CSS pixel. Phones have very dense screens (about 3), so anything much
-  // lower looks blurry there: they start at up to 2.5 and never go below PHONE_SHARPEST_FLOOR, even when slow.
+  // lower looks blurry there: they start at up to 2 and never go below PHONE_SHARPEST_FLOOR. A phone that is still too
+  // slow there switches to a steady 30 frames per second, which looks smoother than an uneven higher rate.
   const [dpr, setDpr] = useState(1.5);
   const [phone, setPhone] = useState(false);
+  const [slow, setSlow] = useState(false); // a slow phone at its sharpest floor: a steady 30 frames per second
   const [settled, setSettled] = useState(false); // the first seconds (loading, first frames) say nothing about speed
   const [still, setStill] = useState(false); // true when the device cannot run the 3D room
   const [page, setPage] = useState(0); // which page of a multi-page screen (the books) is showing
@@ -65,7 +67,7 @@ export default function RoomExperience() {
     const isPhone = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     setPhone(isPhone);
     // ?dpr=2.5 forces a starting resolution (for testing a phone's sharpness on a computer).
-    setDpr(Number(query.get("dpr")) || Math.min(window.devicePixelRatio || 1, isPhone ? 2.5 : 1.5));
+    setDpr(Number(query.get("dpr")) || Math.min(window.devicePixelRatio || 1, isPhone ? 2 : 1.5));
     const param = query.get("quality");
     if (param) setLite(param === "low");
     else setLite(window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768);
@@ -247,10 +249,14 @@ export default function RoomExperience() {
             <PerformanceMonitor
               bounds={() => [45, 200]}
               flipflops={3}
-              onDecline={() => setDpr((now) => (phone ? Math.max(Math.min(PHONE_SHARPEST_FLOOR, now), now - 0.4) : now > 1.25 ? 1.25 : Math.min(now, 1)))}
+              onDecline={() => {
+                if (!phone) setDpr((now) => (now > 1.25 ? 1.25 : Math.min(now, 1)));
+                else if (dpr > PHONE_SHARPEST_FLOOR) setDpr(PHONE_SHARPEST_FLOOR);
+                else setSlow(true);
+              }}
             />
           )}
-          {!paused && <PaceFrames />}
+          {!paused && <PaceFrames shortest={slow ? 33 : phone ? 15 : 10.5} shadowEvery={phone ? 3 : 2} />}
           <Scene lite={lite} />
         </Suspense>
       </Canvas>

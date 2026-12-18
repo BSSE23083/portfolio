@@ -19,13 +19,14 @@ import { Interactive } from "./Interactive";
 import { Trophies } from "./Trophies";
 import { StaticMerge } from "./StaticMerge";
 import { RoomRenderer } from "./RoomRenderer";
+import { CheapMaterials } from "./CheapMaterials";
 
 const damp = THREE.MathUtils.damp;
 
 // Camera moves follow real time even if a frame is slow (no slow-motion catch-up).
 gsap.ticker.lagSmoothing(0);
 
-/** `lite`: smaller shadow picture (used on phones and weaker devices). */
+/** `lite` (phones): a smaller shadow picture and simpler matte materials. */
 export function Scene({ lite = false }: { lite?: boolean }) {
   const theme = useRoom((s) => s.theme);
   const toggleTheme = useRoom((s) => s.toggleTheme);
@@ -86,6 +87,7 @@ export function Scene({ lite = false }: { lite?: boolean }) {
 
       <SeatedAbdul waving={focus === "character"} />
 
+      {lite && <CheapMaterials />}
       <RoomRenderer vignette={lights.vignette} />
     </>
   );
