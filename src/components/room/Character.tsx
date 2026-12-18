@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useMemo } from "react";
+import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS } from "@/config/scene.config";
-import { Ball, Box, Pill, SoftBox } from "./primitives";
+import { Box } from "./primitives";
 import { StaticMerge } from "./StaticMerge";
 import { SEAT_LIFT, SEAT_TOP } from "./Chair";
 
@@ -16,8 +16,7 @@ const FOREARM = 1.5; // tilted up a little so the hands rest on the laptop keybo
 const ARM_IN = 0.2; // how much the arms angle inward toward the laptop
 
 /**
- * Abdul, seated and typing. Built from smooth round shapes, so he stands out from the angular room.
- * Faces -z (toward the desk).
+ * Low-poly Abdul, seated and typing. Faces -z (toward the desk).
  * `waving`: stops typing, raises the right arm and waves.
  */
 export function Character({ waving = false }: { waving?: boolean }) {
@@ -27,8 +26,8 @@ export function Character({ waving = false }: { waving?: boolean }) {
   const rightArm = useRef<THREE.Group>(null);
   const leftForearm = useRef<THREE.Group>(null);
   const rightForearm = useRef<THREE.Group>(null);
-  const leftHand = useRef<THREE.Group>(null);
-  const rightHand = useRef<THREE.Group>(null);
+  const leftHand = useRef<THREE.Mesh>(null);
+  const rightHand = useRef<THREE.Mesh>(null);
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
@@ -82,13 +81,8 @@ export function Character({ waving = false }: { waving?: boolean }) {
 
       {/* Torso leans slightly toward the desk */}
       <group ref={torso} position={[0, 0.02, 0.04]} rotation={[-0.1, 0, 0]}>
-        <SoftBox size={[0.37, 0.48, 0.22]} radius={0.095} position={[0, 0.235, 0]} color={COLORS.shirt} />
-        <Pill radius={0.045} height={0.16} position={[0, 0.49, 0]} color={COLORS.skin} />
-        {/* Collar */}
-        <mesh position={[0, 0.472, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <torusGeometry args={[0.05, 0.013, 6, 20]} />
-          <meshStandardMaterial color={COLORS.shirt} roughness={0.85} />
-        </mesh>
+        <Box size={[0.37, 0.47, 0.21]} position={[0, 0.235, 0]} color={COLORS.shirt} />
+        <Box size={[0.085, 0.05, 0.085]} position={[0, 0.49, 0]} color={COLORS.skin} />
 
         <group ref={head} position={[0, 0.515, 0]}>
           <StaticMerge>
@@ -98,139 +92,68 @@ export function Character({ waving = false }: { waving?: boolean }) {
 
         {/* Left arm */}
         <group ref={leftArm} position={[-0.225, 0.42, 0]} rotation={[UPPER_ARM, -ARM_IN, 0]}>
-          <Arm side={-1} forearmRef={leftForearm} handRef={leftHand} />
+          <Arm forearmRef={leftForearm} handRef={leftHand} />
         </group>
         {/* Right arm */}
         <group ref={rightArm} position={[0.225, 0.42, 0]} rotation={[UPPER_ARM, ARM_IN, 0]}>
-          <Arm side={1} forearmRef={rightForearm} handRef={rightHand} />
+          <Arm forearmRef={rightForearm} handRef={rightHand} />
         </group>
       </group>
     </group>
   );
 }
 
-function Arm({ side, forearmRef, handRef }: { side: 1 | -1; forearmRef: React.RefObject<THREE.Group | null>; handRef: React.RefObject<THREE.Group | null> }) {
+function Arm({ forearmRef, handRef }: { forearmRef: React.RefObject<THREE.Group | null>; handRef: React.RefObject<THREE.Mesh | null> }) {
   return (
     <>
-      {/* Short t-shirt sleeve with a round shoulder, then bare arm */}
-      <Pill radius={0.061} height={0.22} position={[0, -0.05, 0]} color={COLORS.shirt} roughness={0.85} />
-      <Pill radius={0.042} height={0.24} position={[0, -0.17, 0]} color={COLORS.skin} />
+      {/* Short t-shirt sleeve, then bare arm */}
+      <Box size={[0.105, 0.16, 0.115]} position={[0, -0.06, 0]} color={COLORS.shirt} />
+      <Box size={[0.08, 0.14, 0.085]} position={[0, -0.2, 0]} color={COLORS.skin} />
       <group ref={forearmRef} position={[0, -0.27, 0]} rotation={[FOREARM, 0, 0]}>
-        <Pill radius={0.039} height={0.31} position={[0, -0.12, 0]} color={COLORS.skin} />
-        <group ref={handRef} position={[0, -0.285, 0.005]}>
-          <StaticMerge>
-          <Ball size={[0.042, 0.045, 0.024]} color={COLORS.skin} />
-          {/* Four fingers, slightly fanned, and a thumb on the inner side */}
-          {[-1.5, -0.5, 0.5, 1.5].map((n) => (
-            <Pill key={n} radius={0.0108} height={Math.abs(n) > 1 ? 0.058 : 0.07} position={[n * 0.0205, -0.052, 0]} rotation={[-0.12, 0, n * 0.1]} color={COLORS.skin} />
-          ))}
-          <Pill radius={0.012} height={0.056} position={[side * -0.044, -0.014, 0]} rotation={[0, 0, side * -0.75]} color={COLORS.skin} />
-          </StaticMerge>
-        </group>
+        <Box size={[0.072, 0.25, 0.078]} position={[0, -0.125, 0]} color={COLORS.skin} />
+        <Box ref={handRef} size={[0.075, 0.075, 0.035]} position={[0, -0.285, 0.005]} color={COLORS.skin} />
       </group>
     </>
   );
 }
 
-/** Center and radii of the head. The face looks toward -z. */
-const HEAD_Y = 0.118;
-const HEAD: [number, number, number] = [0.116, 0.126, 0.118];
-
 function Head() {
+  const g = COLORS.glasses;
   return (
-    <group position={[0, HEAD_Y, 0]}>
-      <Ball size={HEAD} detail={32} color={COLORS.skin} />
-
-      <Hair />
-
-      {/* Ears, nose, eyes and a small smile */}
+    <>
+      <Box size={[0.185, 0.21, 0.2]} position={[0, 0.105, 0]} color={COLORS.skin} />
+      {/* Hair: top, back, sides and a short fringe */}
+      <Box size={[0.2, 0.07, 0.215]} position={[0, 0.225, 0.005]} color={COLORS.hair} />
+      <Box size={[0.2, 0.16, 0.05]} position={[0, 0.15, 0.09]} color={COLORS.hair} />
       {[-1, 1].map((side) => (
-        <group key={side}>
-          <Ball size={[0.014, 0.027, 0.019]} position={[side * 0.117, -0.004, 0.006]} color={COLORS.skin} />
-          <Ball size={[0.0095, 0.0125, 0.006]} position={[side * 0.043, 0.004, -0.109]} rotation={[0, side * -0.35, 0]} color="#17110e" roughness={0.25} castShadow={false} />
-        </group>
+        <Box key={side} size={[0.02, 0.1, 0.13]} position={[side * 0.095, 0.17, 0.03]} color={COLORS.hair} />
       ))}
-      <Ball size={[0.0155, 0.017, 0.017]} position={[0, -0.02, -0.119]} color={COLORS.skin} />
-      <mesh position={[0, -0.046, -0.1065]} rotation={[0.36, 0, Math.PI + 0.45]}>
-        <torusGeometry args={[0.027, 0.0032, 5, 14, Math.PI - 0.9]} />
-        <meshStandardMaterial color="#6e3f2c" roughness={0.7} />
-      </mesh>
-
-      <Glasses />
-    </group>
-  );
-}
-
-/**
- * Simple, neat hair as one smooth shape that follows the head.
- * The hairline is high at the forehead (slightly slanted), reaches the ears at the sides and the neck at the back.
- */
-function makeHair() {
-  const around = 48;
-  const down = 16;
-  const positions: number[] = [];
-  const index: number[] = [];
-  const deg = Math.PI / 180;
-  const ease = THREE.MathUtils.smoothstep;
-  for (let a = 0; a <= around; a++) {
-    const turn = (a / around) * Math.PI * 2 - Math.PI; // 0 = front, +-PI = back
-    const side = Math.abs(turn) / deg;
-    const hairline = 57 + Math.sin(turn) * 5 + 36 * ease(side, 38, 78) + 34 * ease(side, 105, 160);
-    const front = 1 - ease(side, 20, 95);
-    for (let d = 0; d <= down + 1; d++) {
-      const end = d > down; // one extra ring tucks the edge into the head
-      const angle = (Math.min(d, down) / down) * hairline;
-      const edge = ease(hairline - angle, 0, 16);
-      const thick = end ? -0.004 : 0.007 + 0.013 * edge + 0.008 * front * edge * ease(angle, 5, 40);
-      const [rx, ry, rz] = HEAD.map((r) => r + thick);
-      const ring = Math.sin(angle * deg);
-      positions.push(Math.sin(turn) * ring * rx, Math.cos(angle * deg) * ry, -Math.cos(turn) * ring * rz);
-      if (a < around && d <= down) {
-        const at = a * (down + 2) + d;
-        index.push(at, at + 1, at + down + 2, at + 1, at + down + 3, at + down + 2);
-      }
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function Hair() {
-  const geometry = useMemo(makeHair, []);
-  return (
-    <mesh geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial color={COLORS.hair} roughness={0.62} side={THREE.DoubleSide} />
-    </mesh>
-  );
-}
-
-/** Clubmasters: thick dark brow bars over round, thin gold rims. Each side turns with the curve of the face. */
-function Glasses() {
-  const gold = { color: COLORS.glassesRim, metalness: 0.7, roughness: 0.3 };
-  return (
-    <group position={[0, 0.006, -0.128]}>
+      <Box size={[0.19, 0.035, 0.03]} position={[0, 0.2, -0.098]} rotation={[0.25, 0, 0]} color={COLORS.hair} />
+      {/* Ears and nose */}
       {[-1, 1].map((side) => (
-        <group key={side} position={[side * 0.047, 0, 0.004]} rotation={[0, side * -0.28, 0]}>
-          <Pill radius={0.0085} height={0.078} position={[0, 0.026, 0]} rotation={[0, 0, Math.PI / 2 - side * 0.09]} color={COLORS.glasses} roughness={0.4} />
-          <mesh scale={[1.06, 0.95, 1]}>
-            <torusGeometry args={[0.032, 0.0026, 5, 28]} />
-            <meshStandardMaterial {...gold} />
-          </mesh>
-          <mesh scale={[1.06, 0.95, 1]}>
-            <circleGeometry args={[0.032, 32]} />
-            <meshStandardMaterial color="#9fb7c9" transparent opacity={0.2} roughness={0.1} side={THREE.DoubleSide} />
-          </mesh>
-        </group>
+        <Box key={side} size={[0.015, 0.045, 0.03]} position={[side * 0.098, 0.1, 0.0]} color={COLORS.skin} />
       ))}
-      {/* Bridge, and the arms back to the ears */}
-      <Pill radius={0.003} height={0.026} position={[0, 0.008, -0.003]} rotation={[0, 0, Math.PI / 2]} {...gold} />
-      {[-1, 1].map((side) => (
-        <Box key={side} size={[0.006, 0.009, 0.125]} position={[side * 0.104, 0.022, 0.074]} rotation={[0, side * 0.27, 0]} color={COLORS.glasses} />
-      ))}
-    </group>
+      <Box size={[0.025, 0.045, 0.025]} position={[0, 0.095, -0.108]} color={COLORS.skin} />
+
+      {/* Clubmaster glasses: thick dark brow bar, thin gold lower rims */}
+      <group position={[0, 0.125, -0.104]}>
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 0.046, 0, 0]}>
+            <Box size={[0.076, 0.02, 0.012]} position={[0, 0.014, 0]} color={g} />
+            <Box size={[0.066, 0.005, 0.008]} position={[0, -0.03, 0]} color={COLORS.glassesRim} metalness={0.7} roughness={0.3} />
+            <Box size={[0.005, 0.04, 0.008]} position={[side * 0.033, -0.01, 0]} color={COLORS.glassesRim} metalness={0.7} roughness={0.3} />
+            <Box size={[0.005, 0.04, 0.008]} position={[side * -0.033, -0.01, 0]} color={COLORS.glassesRim} metalness={0.7} roughness={0.3} />
+            <mesh position={[0, -0.008, 0]}>
+              <planeGeometry args={[0.062, 0.04]} />
+              <meshStandardMaterial color="#9fb7c9" transparent opacity={0.28} roughness={0.1} side={THREE.DoubleSide} />
+            </mesh>
+            {/* Temple arm */}
+            <Box size={[0.006, 0.01, 0.12]} position={[side * 0.05, 0.012, 0.06]} color={g} />
+          </group>
+        ))}
+        <Box size={[0.02, 0.006, 0.008]} position={[0, 0.006, 0]} color={COLORS.glassesRim} metalness={0.7} roughness={0.3} />
+      </group>
+    </>
   );
 }
 
@@ -238,15 +161,15 @@ function Glasses() {
 function Legs() {
   return (
     <>
-      <SoftBox size={[0.36, 0.15, 0.22]} radius={0.07} position={[0, 0.07, 0.03]} color={COLORS.pants} />
+      <Box size={[0.36, 0.14, 0.2]} position={[0, 0.07, 0.03]} color={COLORS.pants} />
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 0.105, 0, 0]}>
           {/* Thigh: slopes down toward the knee so it passes under the desk's front rail */}
-          <SoftBox size={[0.165, 0.15, 0.46]} radius={0.07} position={[0, 0.04, -0.2]} rotation={[-0.2, 0, 0]} color={COLORS.pants} />
-          <SoftBox size={[0.155, 0.46 + SEAT_LIFT, 0.165]} radius={0.07} position={[0, -0.2 - SEAT_LIFT / 2, -0.345]} rotation={[-0.05, 0, 0]} color={COLORS.pants} />
-          {/* Sneaker: white upper with a round toe, dark sole */}
-          <SoftBox size={[0.112, 0.085, 0.25]} radius={0.04} position={[0, -0.435 - SEAT_LIFT, -0.37]} color={COLORS.shoe} />
-          <SoftBox size={[0.118, 0.026, 0.262]} radius={0.012} position={[0, -0.485 - SEAT_LIFT, -0.37]} color={COLORS.shoeSole} />
+          <Box size={[0.165, 0.15, 0.44]} position={[0, 0.04, -0.2]} rotation={[-0.2, 0, 0]} color={COLORS.pants} />
+          <Box size={[0.155, 0.44 + SEAT_LIFT, 0.165]} position={[0, -0.2 - SEAT_LIFT / 2, -0.345]} rotation={[-0.05, 0, 0]} color={COLORS.pants} />
+          {/* Sneaker: white upper, dark sole */}
+          <Box size={[0.11, 0.065, 0.25]} position={[0, -0.435 - SEAT_LIFT, -0.37]} color={COLORS.shoe} />
+          <Box size={[0.115, 0.025, 0.26]} position={[0, -0.485 - SEAT_LIFT, -0.37]} color={COLORS.shoeSole} />
         </group>
       ))}
     </>
