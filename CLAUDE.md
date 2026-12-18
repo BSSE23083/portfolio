@@ -3,6 +3,8 @@
 Project brief and **all decisions agreed with Abdul** (2026-11-16). Read this fully before building.
 Where this file and the original brief disagree, this file wins.
 
+**Before any design work, read `design/design-notes.md`:** lessons from Abdul's reference sites, his taste, a review of the phone prototype and a checklist (2026-12-18).
+
 ## Revision 13 (2026-12-16)
 
 - **Switching sections:** the next section's content goes into the screen only after the previous one has fully disappeared (`prepare` in `RoomExperience.tsx`); every visit opens fresh at the top (`visit`); scrolling is ignored while the camera flies to a clicked object; `.sheet.is-full` needs its solid background or the room flashes through between pages. Hidden controls are `inert`.
