@@ -1,9 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { flight } from "@/config/scene.config";
 import { useRoom } from "../store";
 
-/** Calm mode: how long the room keeps drawing after something changes (camera flight 1.5 s, then things settle). */
+/**
+ * Calm mode: the longest the room keeps drawing after something changes. It stops earlier, as soon as the camera has
+ * arrived (plus QUIET_AFTER_FLIGHT) and nothing in the room has moved for QUIET_FOR.
+ */
 const AWAKE_AFTER_CHANGE = 2800;
+const QUIET_AFTER_FLIGHT = 120;
+const QUIET_FOR = 200;
 /** Calm mode: how long it keeps drawing after loading or after a drag ends. */
 const AWAKE_AFTER_LOAD = 4000;
 const AWAKE_AFTER_DRAG = 1500;
@@ -18,9 +24,10 @@ export const MOVING_DPR = 1.25;
  * Calm mode: shadows are redrawn only when something in the room moved (the camera moving does not change them).
  * Anything that moves calls this: the chair swivel, his arms, the book sliding out, the page turn, the lamp cord.
  */
-const shadowState = { dirty: true };
+const shadowState = { dirty: true, lastMove: 0 };
 export function somethingMoved() {
   shadowState.dirty = true;
+  shadowState.lastMove = performance.now();
 }
 
 /**
@@ -30,7 +37,7 @@ export function somethingMoved() {
 export function reportIfMoved(memory: number[], values: number[]) {
   let moved = memory.length !== values.length;
   for (let i = 0; i < values.length; i++) {
-    if (Math.abs((memory[i] ?? 0) - values[i]) > 1e-5) moved = true;
+    if (Math.abs((memory[i] ?? 0) - values[i]) > 1e-4) moved = true; // smaller changes cannot be seen
     memory[i] = values[i];
   }
   if (moved) somethingMoved();
@@ -56,10 +63,14 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
   const size = useThree((s) => s.size);
   const calm = useRoom((s) => s.calm);
   const awakeUntil = useRef(0);
+  const quietFrom = useRef(0); // calm mode: from this time on, the room may go still as soon as nothing moves
   const moving = useRef(true); // calm mode: drawing frames (low resolution) rather than resting (sharp)
 
-  const wake = (ms: number) => {
-    awakeUntil.current = Math.max(awakeUntil.current, performance.now() + ms);
+  /** `ms`: the longest it stays awake. `quiet`: how soon it may go still once nothing moves (default: `ms`). */
+  const wake = (ms: number, quiet = ms) => {
+    const now = performance.now();
+    awakeUntil.current = Math.max(awakeUntil.current, now + ms);
+    quietFrom.current = Math.max(quietFrom.current, now + quiet);
   };
 
   useEffect(() => {
@@ -68,7 +79,8 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     let drawing = true;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      if (calm && now > awakeUntil.current) {
+      const settled = now > quietFrom.current && now - shadowState.lastMove > QUIET_FOR;
+      if (calm && (now > awakeUntil.current || settled)) {
         // Just gone still: one last frame, sharp, with the shadows up to date if anything moved. Then nothing.
         if (drawing) {
           drawing = false;
@@ -97,8 +109,10 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     if (!calm) return;
     wake(AWAKE_AFTER_LOAD);
     const unsubscribe = useRoom.subscribe((now, before) => {
-      if (now.focus !== before.focus || now.theme !== before.theme || now.screenOpen !== before.screenOpen || now.hovered !== before.hovered) {
-        wake(AWAKE_AFTER_CHANGE);
+      // A new destination: wait for the flight. Anything else (a window opening, day / night): a short pause.
+      if (now.focus !== before.focus) wake(AWAKE_AFTER_CHANGE, flight(true).duration * 1000 + QUIET_AFTER_FLIGHT);
+      else if (now.theme !== before.theme || now.screenOpen !== before.screenOpen || now.hovered !== before.hovered) {
+        wake(AWAKE_AFTER_CHANGE, QUIET_AFTER_FLIGHT);
       }
       if (now.theme !== before.theme) somethingMoved(); // the lights change, so do the shadows
     });

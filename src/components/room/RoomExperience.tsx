@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
-import { CAMERA } from "@/config/scene.config";
+import { CAMERA, flight } from "@/config/scene.config";
 import { OBJECTS, TOUR, type ObjectId } from "@/config/objects";
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
@@ -38,6 +38,7 @@ export default function RoomExperience() {
   // slow there switches to a steady 30 frames per second, which looks smoother than an uneven higher rate.
   const [dpr, setDpr] = useState(1.5);
   const [phone, setPhone] = useState(false);
+  const [probed, setProbed] = useState(false); // the device has been checked: the 3D canvas can be created
   const [slow, setSlow] = useState(false); // a slow phone at its sharpest floor: a steady 30 frames per second
   const [settled, setSettled] = useState(false); // the first seconds (loading, first frames) say nothing about speed
   const [still, setStill] = useState(false); // true when the device cannot run the 3D room
@@ -71,6 +72,7 @@ export default function RoomExperience() {
     const isPhone = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     setPhone(isPhone);
     setShowFps(query.get("fps") === "1");
+    setProbed(true);
     // Phones: the room holds still and is drawn only when something changes. ?calm=0 / ?calm=1 forces it.
     const calmParam = query.get("calm");
     setCalm(calmParam ? calmParam === "1" : isPhone);
@@ -124,7 +126,10 @@ export default function RoomExperience() {
     setScreenOpen(false);
     if (!focus) return;
     setTouched(true);
-    const opensAt = performance.now() + CAMERA.screenDelay * 1000;
+    // Phones: the section opens once the camera has arrived, so the window and the flight never compete for the
+    // phone at the same time. Wide screens open it during the flight, as before.
+    const delay = useRoom.getState().calm ? flight(true).duration + 0.05 : CAMERA.screenDelay;
+    const opensAt = performance.now() + delay * 1000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const prepare = () => {
       // If another screen is still closing, let it disappear first: its content must not change while it can be seen.
@@ -155,7 +160,7 @@ export default function RoomExperience() {
       return;
     }
     // Wait until the camera has arrived (so returning to the desk starts from the object), then stop drawing.
-    const timer = setTimeout(() => setPaused(true), (CAMERA.flyDuration + 0.2) * 1000);
+    const timer = setTimeout(() => setPaused(true), (flight(useRoom.getState().calm).duration + 0.2) * 1000);
     return () => clearTimeout(timer);
   }, [covers]);
 
@@ -186,6 +191,15 @@ export default function RoomExperience() {
     const onTouchStart = (e: TouchEvent) => {
       touchY = screenOpenRef.current || insideWindow(e.target) ? null : e.touches[0].clientY;
     };
+    // The tour moves as soon as the swipe is long enough, not when the finger lifts (that read as lag).
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchY === null) return;
+      const dy = touchY - e.touches[0].clientY;
+      if (Math.abs(dy) > 45) {
+        step(dy > 0 ? 1 : -1);
+        touchY = null; // one step per swipe
+      }
+    };
     const onTouchEnd = (e: TouchEvent) => {
       if (touchY === null) return;
       const dy = touchY - e.changedTouches[0].clientY;
@@ -204,11 +218,13 @@ export default function RoomExperience() {
     };
     window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("keydown", onKey);
     };
@@ -235,7 +251,7 @@ export default function RoomExperience() {
   return (
     // overflow-clip (not hidden): this layer can never be scrolled, not even when a button inside it gets focus.
     <div className={`fixed inset-0 overflow-clip ${flying && !screenOpen ? "is-flying" : ""}`}>
-      {still ? (
+      {!probed ? null : still ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src="/room-still.jpg" alt="Abdul at his desk under a warm lamp" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />
       ) : (
@@ -244,7 +260,9 @@ export default function RoomExperience() {
         dpr={dpr}
         frameloop={paused ? "never" : "demand"} // PaceFrames asks for each frame
         camera={{ fov: CAMERA.fov, near: 0.1, far: 30, position: CAMERA.overview.position }}
-        gl={{ antialias: true, stencil: true, alpha: false, powerPreference: "high-performance" }}
+        // Phones: no edge smoothing. On iPhones it is one of the most expensive settings, at their sharpness jagged
+        // edges hardly show, and without it the lower resolution while moving is cheap to switch to and from.
+        gl={{ antialias: !phone, stencil: true, alpha: false, powerPreference: "high-performance" }}
         style={{ touchAction: "none" }}
         onCreated={() => setReady(true)}
         onPointerMissed={() => setHovered(null)}

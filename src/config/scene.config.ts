@@ -122,7 +122,17 @@ export const CAMERA = {
    * 0 = straight away (the camera still flies in behind it). Set it to flyDuration to wait for the camera.
    */
   screenDelay: 0.9, // + the 0.6s slide-up = the screen lands just as the 1.5s camera move ends
+  /**
+   * Phones (calm room): shorter flights that start moving at once and settle gently, so a swipe or tap answers
+   * straight away. (The desktop curve starts slowly, which on a phone read as lag.)
+   */
+  phoneFlyDuration: 1.0,
 };
+
+/** Camera flight timing: phones (calm room) fly faster and start at once; wide screens ease in and out. */
+export function flight(calm: boolean) {
+  return calm ? { duration: CAMERA.phoneFlyDuration, ease: "power3.out" } : { duration: CAMERA.flyDuration, ease: "power3.inOut" };
+}
 
 export const COLORS = {
   wall: "#e9e2d3",

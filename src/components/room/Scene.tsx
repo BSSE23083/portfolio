@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import gsap from "gsap";
 import * as THREE from "three";
-import { CAMERA, LIGHTS, SEAT } from "@/config/scene.config";
+import { CAMERA, LIGHTS, SEAT, flight } from "@/config/scene.config";
 import { OBJECTS } from "@/config/objects";
 import { useRoom } from "../store";
 import { Room } from "./Room";
@@ -150,7 +150,7 @@ function DevStillCapture() {
     if (!trace || !stop) return;
     const distance = camera.position.distanceTo(new THREE.Vector3(...stop.target));
     trace.values.push(1 / (distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
-    if (performance.now() - trace.start > (CAMERA.flyDuration + 0.2) * 1000) {
+    if (performance.now() - trace.start > (flight(useRoom.getState().calm).duration + 0.2) * 1000) {
       // Worst moment where the object looked smaller than it already had: 0% = it only ever grew.
       let peak = trace.values[0];
       let worst = 0;
@@ -233,6 +233,8 @@ function SeatedAbdul({ waving }: { waving: boolean }) {
   const group = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
   const lastSeat = useRef<number[]>([]);
+  // Phones: no face light. Every light costs every pixel, even switched off, and this one is off almost always.
+  const calm = useRoom((s) => s.calm);
 
   useFrame((_, dt) => {
     // A soft warm light on his face fades in while he waves (otherwise he is a silhouette against the lamp).
@@ -246,7 +248,7 @@ function SeatedAbdul({ waving }: { waving: boolean }) {
 
   return (
     <group ref={group} position={SEAT.position} rotation={[0, SEAT.rotationY, 0]}>
-      <pointLight ref={faceLight} position={[0.25, 1.45, -1.0]} color="#ffd9b0" intensity={0} distance={3} decay={1.5} />
+      {!calm && <pointLight ref={faceLight} position={[0.25, 1.45, -1.0]} color="#ffd9b0" intensity={0} distance={3} decay={1.5} />}
       <Interactive id="character" labelY={1.5} bounce={0.5}>
         <Chair />
         <Character waving={waving} />
@@ -265,6 +267,7 @@ function CameraRig() {
   const size = useThree((s) => s.size);
   const focus = useRoom((s) => s.focus);
   const withWindows = useRoom((s) => s.screenOpen || s.focusSource === "click");
+  const calm = useRoom((s) => s.calm);
 
   const rig = useRef({
     position: new THREE.Vector3(...CAMERA.overview.position),
@@ -289,7 +292,7 @@ function CameraRig() {
     drag.current.pitch = 0;
     const [px, py, pz] = stop.position;
     const [tx, ty, tz] = stop.target;
-    const options = { duration: CAMERA.flyDuration, ease: "power3.inOut", overwrite: true };
+    const options = { ...flight(calm), overwrite: true };
     gsap.to(rig.current.position, { x: px, y: py, z: pz, ...options });
     gsap.to(rig.current.target, { x: tx, y: ty, z: tz, ...options });
 
@@ -315,15 +318,15 @@ function CameraRig() {
     } else {
       gsap.to(rig.current.lens, { fov, ...options });
     }
-  }, [focus, portrait, size.width, size.height, camera]);
+  }, [focus, portrait, size.width, size.height, camera, calm]);
 
   // Windows beside the subject (About): the view slides over to make room for them. While touring by scroll
   // there are no windows, so the subject stays in the middle until it is clicked.
   const aside = focus && withWindows ? OBJECTS[focus].camera?.aside : undefined;
   const [left, up] = aside ? (size.width <= size.height ? aside.tall : aside.wide) : [0, 0];
   useEffect(() => {
-    gsap.to(rig.current.aside, { x: left, y: up, duration: CAMERA.flyDuration, ease: "power3.inOut", overwrite: true });
-  }, [left, up]);
+    gsap.to(rig.current.aside, { x: left, y: up, ...flight(calm), overwrite: true });
+  }, [left, up, calm]);
 
   // Drag to rotate a little (limited so the composition never breaks).
   useEffect(() => {
