@@ -1343,7 +1343,7 @@ body {
 }
 
 
-/* Phones (calm room): a small name tag on top of every clickable thing (PhoneTags.tsx). */
+/* Phones (calm room): a small floating dot on every clickable thing (PhoneTags.tsx). */
 .phone-tags {
   position: absolute;
   inset: 0;
@@ -1356,27 +1356,40 @@ body {
   opacity: 1;
   transition: opacity 0.6s var(--ease-out) 0.4s;
 }
-.room-tag {
+.room-dot {
   position: absolute;
   left: 0;
   top: 0;
+  width: 10px;
+  height: 10px;
   pointer-events: auto;
-  white-space: nowrap;
+  border-radius: 50%;
   background: var(--cream);
-  color: var(--navy);
-  border: 1px solid #111;
-  border-radius: 999px;
-  padding: 0.12rem 0.32rem;
-  font-family: var(--font-heading);
-  font-size: 0.5rem;
-  line-height: 1.1;
+  box-shadow: 0 0 0 1.5px rgba(17, 17, 17, 0.55), 0 0 8px rgba(255, 220, 170, 0.55);
 }
-/* A larger, invisible tap area around each tag (they are small to keep the room clear). */
-.room-tag::after {
+/* A soft ring that grows and fades, so the dots read as tappable. */
+.room-dot::before {
   content: "";
   position: absolute;
-  inset: -6px -1px;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--cream);
+  animation: room-dot-pulse 2.4s var(--ease-out) infinite;
 }
+@keyframes room-dot-pulse {
+  from { transform: scale(1); opacity: 0.8; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+/* A larger, invisible tap area around each dot. */
+.room-dot::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-dot::before { animation: none; opacity: 0; }
+}
+
 
 
 

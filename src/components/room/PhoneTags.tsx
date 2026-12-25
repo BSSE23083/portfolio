@@ -7,22 +7,21 @@ import { OBJECTS, TOUR, type ObjectId } from "@/config/objects";
 import { useRoom } from "../store";
 
 /**
- * Phones (calm room): a small name tag on top of every clickable thing, since phones cannot hover and nothing hops.
+ * Phones (calm room): a small floating dot on every clickable thing, since phones cannot hover and nothing hops.
+ * (Abdul tried name tags and preferred plain dots.) The dot's soft pulse is CSS only, so the 3D room stays still.
  *
- * <TagTracker /> (inside the 3D canvas) finds the top of each object on screen and places its tag just above it,
- * directly (no React re-render). On a phone the desk is small, so where two tags would cover each other, the later
- * one moves up just enough to clear it. <PhoneTags /> is the layer that holds the tags.
+ * <TagTracker /> (inside the 3D canvas) finds each object on screen and places its dot there, directly (no React
+ * re-render). Where two dots would cover each other, the later one moves up just enough. <PhoneTags /> holds them.
  */
 
 const TAGGED: ObjectId[] = TOUR;
-/** Space between an object's top and its tag, and between two tags that had to be moved apart (px). */
-const ABOVE_OBJECT = 3;
-const GAP = 2;
+/** Space kept between two dots that had to be moved apart (px). */
+const GAP = 4;
 const EDGE = 4;
 
 const tags = new Map<ObjectId, HTMLElement>();
 
-/** The tags. Shown at the desk only. */
+/** The dots. Shown at the desk only. */
 export function PhoneTags({ visible }: { visible: boolean }) {
   const setFocus = useRoom((s) => s.setFocus);
   return (
@@ -35,11 +34,10 @@ export function PhoneTags({ visible }: { visible: boolean }) {
             else tags.delete(id);
           }}
           type="button"
-          className="room-tag"
+          className="room-dot"
+          aria-label={OBJECTS[id].section}
           onClick={() => setFocus(id, "click")}
-        >
-          {OBJECTS[id].tag ?? OBJECTS[id].section}
-        </button>
+        />
       ))}
     </div>
   );
@@ -47,7 +45,7 @@ export function PhoneTags({ visible }: { visible: boolean }) {
 
 type Spot = { id: ObjectId; left: number; top: number; w: number; h: number };
 
-/** Inside the canvas: on every drawn frame, puts each tag on top of its object. */
+/** Inside the canvas: on every drawn frame, puts each dot on its object. */
 export function TagTracker() {
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
@@ -61,20 +59,20 @@ export function TagTracker() {
       const group = scene.getObjectByName(`interactive-${id}`);
       const tag = tags.get(id);
       if (!group || !tag) continue;
-      // The top middle of the object.
+      // The middle of the object (for Abdul: his head, not the middle of the chair).
       box.setFromObject(group);
       box.getCenter(point);
-      point.y = box.max.y;
+      if (id === "character") point.y = box.max.y - 0.14;
       point.project(camera);
       const x = ((point.x + 1) / 2) * size.width;
       const y = ((1 - point.y) / 2) * size.height;
       const w = tag.offsetWidth;
       const h = tag.offsetHeight;
       const left = Math.min(Math.max(x - w / 2, EDGE), size.width - EDGE - w);
-      spots.push({ id, left, top: y - h - ABOVE_OBJECT, w, h });
+      spots.push({ id, left, top: y - h / 2, w, h });
     }
 
-    // Lowest tags first; a tag that would cover one already placed moves up until it is clear.
+    // Lowest dots first; a dot that would cover one already placed moves up until it is clear.
     spots.sort((a, b) => b.top - a.top);
     const done: Spot[] = [];
     for (const s of spots) {
