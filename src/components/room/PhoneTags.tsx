@@ -7,7 +7,7 @@ import { OBJECTS, TOUR, type ObjectId } from "@/config/objects";
 import { useRoom } from "../store";
 
 /**
- * Phones (calm room): a small floating dot on every clickable thing, since phones cannot hover and nothing hops.
+ * Phones (calm room): a small dot floating above every clickable thing, since phones cannot hover and nothing hops.
  * (Abdul tried name tags and preferred plain dots.) The dot's soft pulse is CSS only, so the 3D room stays still.
  *
  * <TagTracker /> (inside the 3D canvas) finds each object on screen and places its dot there, directly (no React
@@ -15,8 +15,9 @@ import { useRoom } from "../store";
  */
 
 const TAGGED: ObjectId[] = TOUR;
-/** Space kept between two dots that had to be moved apart (px). */
+/** Space kept between two dots that had to be moved apart, and between an object's top and its dot (px). */
 const GAP = 4;
+const ABOVE_OBJECT = 7;
 const EDGE = 4;
 
 const tags = new Map<ObjectId, HTMLElement>();
@@ -59,17 +60,17 @@ export function TagTracker() {
       const group = scene.getObjectByName(`interactive-${id}`);
       const tag = tags.get(id);
       if (!group || !tag) continue;
-      // The middle of the object (for Abdul: his head, not the middle of the chair).
+      // Floating just above the top middle of the object.
       box.setFromObject(group);
       box.getCenter(point);
-      if (id === "character") point.y = box.max.y - 0.14;
+      point.y = box.max.y;
       point.project(camera);
       const x = ((point.x + 1) / 2) * size.width;
       const y = ((1 - point.y) / 2) * size.height;
       const w = tag.offsetWidth;
       const h = tag.offsetHeight;
       const left = Math.min(Math.max(x - w / 2, EDGE), size.width - EDGE - w);
-      spots.push({ id, left, top: y - h / 2, w, h });
+      spots.push({ id, left, top: y - h - ABOVE_OBJECT, w, h });
     }
 
     // Lowest dots first; a dot that would cover one already placed moves up until it is clear.

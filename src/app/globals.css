@@ -1360,12 +1360,18 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  width: 10px;
-  height: 10px;
+  width: 7px;
+  height: 7px;
   pointer-events: auto;
+  animation: room-dot-float 2.4s ease-in-out infinite alternate;
   border-radius: 50%;
   background: var(--cream);
-  box-shadow: 0 0 0 1.5px rgba(17, 17, 17, 0.55), 0 0 8px rgba(255, 220, 170, 0.55);
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.55), 0 0 6px rgba(255, 220, 170, 0.55);
+}
+/* A gentle bob, so the dots float. (`translate` moves it on top of its placement, which uses `transform`.) */
+@keyframes room-dot-float {
+  from { translate: 0 0; }
+  to { translate: 0 -3px; }
 }
 /* A soft ring that grows and fades, so the dots read as tappable. */
 .room-dot::before {
@@ -1373,7 +1379,7 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1.5px solid var(--cream);
+  border: 1px solid var(--cream);
   animation: room-dot-pulse 2.4s var(--ease-out) infinite;
 }
 @keyframes room-dot-pulse {
@@ -1384,11 +1390,14 @@ body {
 .room-dot::after {
   content: "";
   position: absolute;
-  inset: -12px;
+  inset: -13px;
 }
 @media (prefers-reduced-motion: reduce) {
+  .room-dot { animation: none; }
   .room-dot::before { animation: none; opacity: 0; }
 }
+
+
 
 
 

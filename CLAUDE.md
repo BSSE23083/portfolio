@@ -8,7 +8,7 @@ Where this file and the original brief disagree, this file wins.
 ## Revision 14 (2026-12-26): calm room on phones
 
 - **Phones hold still** (`calm` in the store, set in `RoomExperience.tsx`; `?calm=0` / `?calm=1` forces it): no typing, breathing, head movement, hops or camera sway, and the sketchbook turns one page only. `PaceFrames.tsx` draws only for a few seconds after something changes (a tap, a camera flight, day / night, a drag, a new screen size), then one last frame with fresh shadows, then nothing. Measured in the emulator: 0 frames drawn in 5 s at rest. The frame-rate watcher is off in calm mode (a still room would read as slow). Desktop is unchanged.
-- **Phone dots** (`PhoneTags.tsx`, `.room-dot`): a small cream dot with a soft CSS pulse floats on each clickable object (Abdul's head for About), shown at the desk only; tapping one opens that section. Abdul rejected name tags twice (in rows with lines, then small tags on the objects: "it looks bad"). Keep plain dots.
+- **Phone dots** (`PhoneTags.tsx`, `.room-dot`): a small (7px) cream dot floats just above the top of each clickable object, with a gentle CSS bob and pulse, shown at the desk only; tapping one opens that section. Abdul rejected name tags twice (in rows with lines, then small tags on the objects: "it looks bad"). Keep plain dots.
 
 ## Revision 13 (2026-12-16)
 
