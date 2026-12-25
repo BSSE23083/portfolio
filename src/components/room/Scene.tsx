@@ -20,7 +20,6 @@ import { Trophies } from "./Trophies";
 import { StaticMerge } from "./StaticMerge";
 import { RoomRenderer } from "./RoomRenderer";
 import { CheapMaterials } from "./CheapMaterials";
-import { TagTracker } from "./PhoneTags";
 
 const damp = THREE.MathUtils.damp;
 
@@ -32,7 +31,6 @@ export function Scene({ lite = false }: { lite?: boolean }) {
   const theme = useRoom((s) => s.theme);
   const toggleTheme = useRoom((s) => s.toggleTheme);
   const focus = useRoom((s) => s.focus);
-  const calm = useRoom((s) => s.calm);
   const lights = LIGHTS[theme];
 
   return (
@@ -90,7 +88,6 @@ export function Scene({ lite = false }: { lite?: boolean }) {
       <SeatedAbdul waving={focus === "character"} />
 
       {lite && <CheapMaterials />}
-      {calm && <TagTracker />}
       <RoomRenderer vignette={lights.vignette} />
     </>
   );

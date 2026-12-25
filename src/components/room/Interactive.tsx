@@ -36,7 +36,7 @@ export function Interactive({ id, labelY = 0.2, bounce = 1, onActivate, children
   useFrame(({ clock }) => {
     if (!inner.current) return;
     const { focus, calm } = useRoom.getState();
-    const zoomedIn = focus !== null || calm; // calm (phones): no hops, the name tags show what can be tapped
+    const zoomedIn = focus !== null || calm; // calm (phones): no hops, so the room can hold still
     const p = ((clock.elapsedTime + delay) % BOUNCE.every) / BOUNCE.duration;
     // two quick hops, the second smaller
     const hop = p < 1 && !zoomedIn ? Math.abs(Math.sin(p * Math.PI * 2)) * (1 - p) : 0;

@@ -13,7 +13,6 @@ import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
 import { PaceFrames } from "./PaceFrames";
 import { Scene } from "./Scene";
-import { PhoneTags } from "./PhoneTags";
 
 /** Phones never draw the room at less than this many device pixels per CSS pixel (below it, it looks blurry). */
 const PHONE_SHARPEST_FLOOR = 1.75;
@@ -291,9 +290,6 @@ export default function RoomExperience() {
           </p>
         </div>
       </div>
-
-      {/* Phones: name tags around the desk for everything that can be tapped */}
-      {calm && !still && <PhoneTags visible={ready && !focus} />}
 
       {/* Loading: logo fading in and out */}
       <div

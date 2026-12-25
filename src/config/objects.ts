@@ -15,8 +15,6 @@ export type RoomObject = {
   label: string;
   /** Portfolio section it opens. */
   section: string;
-  /** Shorter name for the phone name tags (default: `section`). */
-  tag?: string;
   /** Screen that pops up after the camera arrives (none for the lamp cord). */
   screen?: ScreenId;
   /** Title in the pop-up window's title bar. */
@@ -34,7 +32,6 @@ export const OBJECTS: Record<ObjectId, RoomObject> = {
   monitor: {
     label: "Monitor",
     section: "User Interface",
-    tag: "UI Design",
     screen: "work",
     file: "work.exe",
     camera: { position: [-1.05, 1.36, 1.02], target: [-0.73, 1.15, 0.27] },
@@ -42,7 +39,6 @@ export const OBJECTS: Record<ObjectId, RoomObject> = {
   vr: {
     label: "VR headset",
     section: "Game Design",
-    tag: "Games",
     screen: "games",
     file: "games.exe",
     camera: { position: [-0.34, 1.3, 1.04], target: [-0.24, 0.8, 0.6] },
@@ -57,7 +53,6 @@ export const OBJECTS: Record<ObjectId, RoomObject> = {
   camera: {
     label: "Camera",
     section: "Generative AI",
-    tag: "Gen AI",
     screen: "genai",
     file: "generative-ai.exe",
     camera: { position: [-1.4, 0.98, 0.88], target: [-0.95, 0.8, 0.44] },
@@ -65,7 +60,6 @@ export const OBJECTS: Record<ObjectId, RoomObject> = {
   books: {
     label: "Books",
     section: "Logos, Packaging & Social",
-    tag: "Branding",
     screen: "brand",
     file: "brand.exe",
     camera: { position: [-0.36, 1.36, 0.88], target: [-0.14, 0.98, 0.27] },
