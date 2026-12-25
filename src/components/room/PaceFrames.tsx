@@ -191,7 +191,8 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
 
     // Watch the speed while moving; a phone that cannot hold 60 switches to a steady 30.
     const now = performance.now();
-    if (moving.current && !steadySlow.current) {
+    // (Not during the first seconds after loading, when one-off work can make any phone look slow.)
+    if (moving.current && !steadySlow.current && shownOnce) {
       if (lastDrawn.current) gaps.current.push(now - lastDrawn.current);
       if (gaps.current.length > 40) gaps.current.shift();
       if (gaps.current.length === 40 && [...gaps.current].sort((a, b) => a - b)[20] > SLOW_FRAME) {

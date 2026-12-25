@@ -26,6 +26,13 @@ const MENU: ObjectId[] = TOUR; // same order as the scroll tour
  *  - Click an object (or a navbar button): the camera flies to it, waits a second, then its screen grows out of it.
  *  - Scroll: steps the camera through the tour (monitor, VR headset, sketchbook, camera) without opening screens.
  */
+/** Was the visitor's last input a key press (true) or a pointer (mouse, touch, pen)? */
+const lastInput = { keyboard: false };
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", () => (lastInput.keyboard = true), true);
+  window.addEventListener("pointerdown", () => (lastInput.keyboard = false), true);
+}
+
 export default function RoomExperience() {
   const [ready, setReady] = useState(false);
   const [lite, setLite] = useState(false);
@@ -150,6 +157,19 @@ export default function RoomExperience() {
 
   useEffect(() => {
     screenOpenRef.current = screenOpen;
+    // Keyboard and screen reader users: when a section opens, focus moves into it (the button that opened it hides).
+    // Only after keyboard use, so mouse and touch visitors never see a focus ring they did not ask for.
+    if (screenOpen && lastInput.keyboard) {
+      const timer = setTimeout(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && !active.closest("[inert]")) return; // focus is somewhere useful
+        const target = document.querySelector<HTMLElement>(
+          ".sheet.is-open button, [role=dialog]:not([inert]):not([aria-hidden=true]) button:not([disabled])",
+        );
+        target?.focus({ preventScroll: true });
+      }, 700);
+      return () => clearTimeout(timer);
+    }
   }, [screenOpen]);
 
   // Once a screen fully covers the room, stop drawing the 3D scene behind it (keeps scrolling smooth).
@@ -182,20 +202,27 @@ export default function RoomExperience() {
   useEffect(() => {
     const wheel = createWheelSteps();
     let touchY: number | null = null;
-    const insideWindow = (target: EventTarget | null) => target instanceof Element && target.closest("[data-scroll]");
+    let touchX = 0;
+    // Scrolling or swiping inside a window, or on the open phone menu, must not move the tour behind it.
+    const insideWindow = (target: EventTarget | null) =>
+      target instanceof Element && target.closest("[data-scroll], #phone-menu, .phone-menu-backdrop.is-open");
 
     const onWheel = (e: WheelEvent) => {
       const direction = wheel.step(e, screenOpenRef.current || Boolean(insideWindow(e.target)));
       if (direction) step(direction);
     };
     const onTouchStart = (e: TouchEvent) => {
-      touchY = screenOpenRef.current || insideWindow(e.target) ? null : e.touches[0].clientY;
+      touchY = screenOpenRef.current || insideWindow(e.target) || e.touches.length > 1 ? null : e.touches[0].clientY;
+      touchX = e.touches[0].clientX;
     };
+    /** Mostly up / down: a sideways drag (turning the view) or a diagonal one is not a tour swipe. */
+    const upright = (dy: number, x: number) => Math.abs(dy) > Math.abs(x - touchX) * 1.2;
     // The tour moves as soon as the swipe is long enough, not when the finger lifts (that read as lag).
     const onTouchMove = (e: TouchEvent) => {
       if (touchY === null) return;
       const dy = touchY - e.touches[0].clientY;
-      if (Math.abs(dy) > 45) {
+      if (e.touches.length > 1) touchY = null; // a pinch is not a swipe
+      else if (Math.abs(dy) > 45 && upright(dy, e.touches[0].clientX)) {
         step(dy > 0 ? 1 : -1);
         touchY = null; // one step per swipe
       }
@@ -203,7 +230,7 @@ export default function RoomExperience() {
     const onTouchEnd = (e: TouchEvent) => {
       if (touchY === null) return;
       const dy = touchY - e.changedTouches[0].clientY;
-      if (Math.abs(dy) > 60) step(dy > 0 ? 1 : -1);
+      if (Math.abs(dy) > 60 && upright(dy, e.changedTouches[0].clientX)) step(dy > 0 ? 1 : -1);
       touchY = null;
     };
     const onKey = (e: KeyboardEvent) => {
@@ -318,13 +345,14 @@ export default function RoomExperience() {
         aria-hidden={ready}
         className={`pointer-events-none absolute inset-0 z-50 grid place-items-center bg-[var(--night)] transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}
       >
+        {/* The pulse stops once loaded: an endless animation on a hidden full-screen layer still costs phones work */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-cream.png" alt="Loading" className="loader-logo h-28 w-auto" />
+        <img src="/logo-cream.png" alt="Loading" className={`h-28 w-auto ${ready ? "" : "loader-logo"}`} />
       </div>
 
       {/* First-load hint */}
       <div className={`pointer-events-none absolute inset-x-0 bottom-8 hidden justify-center transition-opacity duration-700 md:flex ${focus || touched || !ready ? "opacity-0" : "opacity-100"}`}>
-        <p className="room-chip">Click around my desk to explore · scroll for a tour</p>
+        <p className="room-chip">{phone ? "Tap around my desk to explore · swipe for a tour" : "Click around my desk to explore · scroll for a tour"}</p>
       </div>
 
       {/* While touring by scroll: name of the stop and a button to open its screen */}
