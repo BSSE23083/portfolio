@@ -23,6 +23,13 @@ type RoomState = {
   /** Object under the cursor or keyboard focus. */
   hovered: ObjectId | null;
   setHovered: (hovered: ObjectId | null) => void;
+
+  /**
+   * Phones: the room holds still (no typing, hops or sway) and is only drawn for a moment after something changes.
+   * Clickable things get name tags instead of hops.
+   */
+  calm: boolean;
+  setCalm: (calm: boolean) => void;
 };
 
 export const useRoom = create<RoomState>((set) => ({
@@ -39,4 +46,7 @@ export const useRoom = create<RoomState>((set) => ({
 
   hovered: null,
   setHovered: (hovered) => set({ hovered }),
+
+  calm: false,
+  setCalm: (calm) => set({ calm }),
 }));

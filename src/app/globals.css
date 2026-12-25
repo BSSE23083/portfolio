@@ -1342,3 +1342,42 @@ body {
   }
 }
 
+
+/* Phones (calm room): a small name tag on top of every clickable thing (PhoneTags.tsx). */
+.phone-tags {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s linear;
+}
+.phone-tags.is-visible {
+  opacity: 1;
+  transition: opacity 0.6s var(--ease-out) 0.4s;
+}
+.room-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  white-space: nowrap;
+  background: var(--cream);
+  color: var(--navy);
+  border: 1px solid #111;
+  border-radius: 999px;
+  padding: 0.12rem 0.32rem;
+  font-family: var(--font-heading);
+  font-size: 0.5rem;
+  line-height: 1.1;
+}
+/* A larger, invisible tap area around each tag (they are small to keep the room clear). */
+.room-tag::after {
+  content: "";
+  position: absolute;
+  inset: -6px -1px;
+}
+
+
+
+

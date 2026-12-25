@@ -28,13 +28,15 @@ const ORDER = Object.keys(OBJECTS);
 export function Interactive({ id, labelY = 0.2, bounce = 1, onActivate, children, ...props }: Props) {
   const hovered = useRoom((s) => s.hovered === id);
   const focused = useRoom((s) => s.focus === id);
+  const calm = useRoom((s) => s.calm);
   const info = OBJECTS[id];
   const inner = useRef<THREE.Group>(null);
   const delay = (ORDER.indexOf(id) / ORDER.length) * BOUNCE.every; // objects hop one after another
 
   useFrame(({ clock }) => {
     if (!inner.current) return;
-    const zoomedIn = useRoom.getState().focus !== null;
+    const { focus, calm } = useRoom.getState();
+    const zoomedIn = focus !== null || calm; // calm (phones): no hops, the name tags show what can be tapped
     const p = ((clock.elapsedTime + delay) % BOUNCE.every) / BOUNCE.duration;
     // two quick hops, the second smaller
     const hop = p < 1 && !zoomedIn ? Math.abs(Math.sin(p * Math.PI * 2)) * (1 - p) : 0;
@@ -62,7 +64,7 @@ export function Interactive({ id, labelY = 0.2, bounce = 1, onActivate, children
     <>
       <group name={`interactive-${id}`} {...props} onPointerOver={over} onPointerOut={out} onClick={click}>
         <group ref={inner}>{children}</group>
-        {hovered && !focused && (
+        {hovered && !focused && !calm && (
           <Html position={[0, labelY, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: "none" }}>
             <div className="room-label">
               <strong>{info.label}</strong>

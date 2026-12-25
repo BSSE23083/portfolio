@@ -7,6 +7,7 @@ import { COLORS } from "@/config/scene.config";
 import { Box } from "./primitives";
 import { StaticMerge } from "./StaticMerge";
 import { SEAT_LIFT, SEAT_TOP } from "./Chair";
+import { useRoom } from "../store";
 
 const damp = THREE.MathUtils.damp;
 
@@ -31,26 +32,28 @@ export function Character({ waving = false }: { waving?: boolean }) {
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
+    // Phones (calm): he holds still in his typing pose, so the room only needs drawing when something changes.
+    const live = useRoom.getState().calm ? 0 : 1;
 
     // Breathing
     if (torso.current) {
-      torso.current.scale.y = 1 + Math.sin(t * 1.5) * 0.012;
-      torso.current.rotation.x = -0.1 + Math.sin(t * 1.5) * 0.008;
+      torso.current.scale.y = 1 + Math.sin(t * 1.5) * 0.012 * live;
+      torso.current.rotation.x = -0.1 + Math.sin(t * 1.5) * 0.008 * live;
     }
 
     // Head: small idle movements, plus gently following the cursor
     if (head.current) {
-      const idleYaw = Math.sin(t * 0.37) * 0.07 + Math.sin(t * 0.11) * 0.05;
-      const idlePitch = Math.sin(t * 0.53) * 0.035;
-      const yaw = waving ? 0 : idleYaw - state.pointer.x * 0.3;
-      const pitch = waving ? -0.05 : 0.2 + idlePitch - state.pointer.y * 0.12;
+      const idleYaw = (Math.sin(t * 0.37) * 0.07 + Math.sin(t * 0.11) * 0.05) * live;
+      const idlePitch = Math.sin(t * 0.53) * 0.035 * live;
+      const yaw = waving ? 0 : idleYaw - state.pointer.x * 0.3 * live;
+      const pitch = waving ? -0.05 : 0.2 + idlePitch - state.pointer.y * 0.12 * live;
       head.current.rotation.y = damp(head.current.rotation.y, yaw, 4, dt);
       head.current.rotation.x = damp(head.current.rotation.x, pitch, 4, dt);
     }
 
     // Typing: quick, slightly irregular taps
-    const tapL = waving ? 0 : Math.max(0, Math.sin(t * 13.1)) * Math.max(0, Math.sin(t * 2.3 + 1)) * 0.07;
-    const tapR = waving ? 0 : Math.max(0, Math.sin(t * 11.7 + 2)) * Math.max(0, Math.sin(t * 1.9)) * 0.07;
+    const tapL = waving || !live ? 0 : Math.max(0, Math.sin(t * 13.1)) * Math.max(0, Math.sin(t * 2.3 + 1)) * 0.07;
+    const tapR = waving || !live ? 0 : Math.max(0, Math.sin(t * 11.7 + 2)) * Math.max(0, Math.sin(t * 1.9)) * 0.07;
     if (leftForearm.current) leftForearm.current.rotation.x = damp(leftForearm.current.rotation.x, FOREARM + tapL, 18, dt);
     if (leftHand.current) leftHand.current.rotation.x = tapL * 2;
     if (rightHand.current) rightHand.current.rotation.x = tapR * 2;

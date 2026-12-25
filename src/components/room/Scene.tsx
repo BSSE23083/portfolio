@@ -20,6 +20,7 @@ import { Trophies } from "./Trophies";
 import { StaticMerge } from "./StaticMerge";
 import { RoomRenderer } from "./RoomRenderer";
 import { CheapMaterials } from "./CheapMaterials";
+import { TagTracker } from "./PhoneTags";
 
 const damp = THREE.MathUtils.damp;
 
@@ -31,6 +32,7 @@ export function Scene({ lite = false }: { lite?: boolean }) {
   const theme = useRoom((s) => s.theme);
   const toggleTheme = useRoom((s) => s.toggleTheme);
   const focus = useRoom((s) => s.focus);
+  const calm = useRoom((s) => s.calm);
   const lights = LIGHTS[theme];
 
   return (
@@ -88,6 +90,7 @@ export function Scene({ lite = false }: { lite?: boolean }) {
       <SeatedAbdul waving={focus === "character"} />
 
       {lite && <CheapMaterials />}
+      {calm && <TagTracker />}
       <RoomRenderer vignette={lights.vignette} />
     </>
   );
@@ -369,7 +372,7 @@ function CameraRig() {
     else if (camera.view?.enabled) camera.clearViewOffset();
 
     const d = drag.current;
-    const parallax = focused.current ? CAMERA.parallax * 0.4 : CAMERA.parallax;
+    const parallax = useRoom.getState().calm ? 0 : focused.current ? CAMERA.parallax * 0.4 : CAMERA.parallax;
     d.yawNow = damp(d.yawNow, d.yaw - state.pointer.x * parallax, 4, dt);
     d.pitchNow = damp(d.pitchNow, d.pitch + state.pointer.y * parallax * 0.4, 4, dt);
 

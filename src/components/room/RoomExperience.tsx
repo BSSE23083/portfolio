@@ -13,6 +13,7 @@ import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
 import { PaceFrames } from "./PaceFrames";
 import { Scene } from "./Scene";
+import { PhoneTags } from "./PhoneTags";
 
 /** Phones never draw the room at less than this many device pixels per CSS pixel (below it, it looks blurry). */
 const PHONE_SHARPEST_FLOOR = 1.75;
@@ -54,6 +55,8 @@ export default function RoomExperience() {
   const setHovered = useRoom((s) => s.setHovered);
   const toggleTheme = useRoom((s) => s.toggleTheme);
   const theme = useRoom((s) => s.theme);
+  const setCalm = useRoom((s) => s.setCalm);
+  const calm = useRoom((s) => s.calm);
 
   // A smaller shadow picture on phones and touch devices. ?quality=low or ?quality=high forces it.
   useEffect(() => {
@@ -66,12 +69,15 @@ export default function RoomExperience() {
     }
     const isPhone = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     setPhone(isPhone);
+    // Phones: the room holds still and is drawn only when something changes. ?calm=0 / ?calm=1 forces it.
+    const calmParam = query.get("calm");
+    setCalm(calmParam ? calmParam === "1" : isPhone);
     // ?dpr=2.5 forces a starting resolution (for testing a phone's sharpness on a computer).
     setDpr(Number(query.get("dpr")) || Math.min(window.devicePixelRatio || 1, isPhone ? 2 : 1.5));
     const param = query.get("quality");
     if (param) setLite(param === "low");
     else setLite(window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768);
-  }, []);
+  }, [setCalm]);
 
   useEffect(() => {
     if (!ready) return;
@@ -245,7 +251,8 @@ export default function RoomExperience() {
       >
         <Suspense fallback={null}>
           {/* If the frame rate stays low, lower the resolution a step at a time. Phones stop at a sharp floor. */}
-          {settled && (
+          {/* (Not in calm mode: a room that holds still on purpose would read as a slow one.) */}
+          {settled && !calm && (
             <PerformanceMonitor
               bounds={() => [45, 200]}
               flipflops={3}
@@ -284,6 +291,9 @@ export default function RoomExperience() {
           </p>
         </div>
       </div>
+
+      {/* Phones: name tags around the desk for everything that can be tapped */}
+      {calm && !still && <PhoneTags visible={ready && !focus} />}
 
       {/* Loading: logo fading in and out */}
       <div

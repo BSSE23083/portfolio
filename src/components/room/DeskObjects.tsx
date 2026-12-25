@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { COLORS } from "@/config/scene.config";
 import { Box, Cyl, useCanvasTexture } from "./primitives";
 import { StaticMerge } from "./StaticMerge";
+import { useRoom } from "../store";
 
 type GroupProps = ThreeElements["group"];
 
@@ -77,7 +78,9 @@ export function Sketchbook({ flipping = false, ...props }: GroupProps & { flippi
   // While selected, a page turns from right to left every few seconds.
   useFrame((_, dt) => {
     if (!flip.current) return;
-    progress.current = flipping ? (progress.current + dt / 2.6) % 1 : 0;
+    // Phones (calm): one page turn only, so the picture can hold still afterwards.
+    const once = useRoom.getState().calm;
+    progress.current = flipping ? (once ? Math.min(progress.current + dt / 2.6, 0.99) : (progress.current + dt / 2.6) % 1) : 0;
     const turn = Math.min(1, progress.current / 0.45); // turn takes the first 45% of the cycle
     const eased = turn * turn * (3 - 2 * turn);
     flip.current.visible = flipping && turn < 1;

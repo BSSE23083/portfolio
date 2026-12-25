@@ -5,6 +5,11 @@ Where this file and the original brief disagree, this file wins.
 
 **Before any design work, read `design/design-notes.md`:** lessons from Abdul's reference sites, his taste, a review of the phone prototype and a checklist (2026-12-18).
 
+## Revision 14 (2026-12-26): calm room on phones
+
+- **Phones hold still** (`calm` in the store, set in `RoomExperience.tsx`; `?calm=0` / `?calm=1` forces it): no typing, breathing, head movement, hops or camera sway, and the sketchbook turns one page only. `PaceFrames.tsx` draws only for a few seconds after something changes (a tap, a camera flight, day / night, a drag, a new screen size), then one last frame with fresh shadows, then nothing. Measured in the emulator: 0 frames drawn in 5 s at rest. The frame-rate watcher is off in calm mode (a still room would read as slow). Desktop is unchanged.
+- **Phone name tags** (`PhoneTags.tsx`): a small cream tag on top of each clickable object, shown at the desk only; tapping one opens that section. Where two would overlap, one moves up just enough. Shorter tag names are `tag` in `objects.ts`. Abdul rejected bigger tags in rows with lines to the objects; keep them small and on the objects.
+
 ## Revision 13 (2026-12-16)
 
 - **Switching sections:** the next section's content goes into the screen only after the previous one has fully disappeared (`prepare` in `RoomExperience.tsx`); every visit opens fresh at the top (`visit`); scrolling is ignored while the camera flies to a clicked object; `.sheet.is-full` needs its solid background or the room flashes through between pages. Hidden controls are `inert`.

@@ -39,7 +39,7 @@ export function Trophies() {
   }, []);
 
   useFrame(({ clock }) => {
-    const zoomedIn = useRoom.getState().focus !== null;
+    const zoomedIn = useRoom.getState().focus !== null || useRoom.getState().calm;
     shields.current.forEach((group, i) => {
       if (!group) return;
       const p = ((clock.elapsedTime + 1.3 + i * 0.35) % BOUNCE.every) / BOUNCE.duration;
