@@ -21,10 +21,19 @@ const AWAKE_AFTER_DRAG = 1500;
 export const MOVING_DPR = 1.25;
 
 /**
+ * Calm mode: if a phone cannot keep up with 60 fps while moving (half of its moving frames come later than this,
+ * in ms), it switches to a steady 30 fps for the rest of the visit. An even 30 looks smoother than a jumpy 40-55.
+ */
+const SLOW_FRAME = 22;
+const STEADY_SLOW = 33.3;
+
+/**
  * Calm mode: shadows are redrawn only when something in the room moved (the camera moving does not change them).
  * Anything that moves calls this: the chair swivel, his arms, the book sliding out, the page turn, the lamp cord.
  */
-const shadowState = { dirty: true, lastMove: 0 };
+const shadowState = { dirty: true, lastMove: 0, drawnOnce: false };
+/** The room has been shown once: later mounts (after a full-screen section closes) need no long loading wake. */
+let shownOnce = false;
 export function somethingMoved() {
   shadowState.dirty = true;
   shadowState.lastMove = performance.now();
@@ -65,6 +74,13 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
   const awakeUntil = useRef(0);
   const quietFrom = useRef(0); // calm mode: from this time on, the room may go still as soon as nothing moves
   const moving = useRef(true); // calm mode: drawing frames (low resolution) rather than resting (sharp)
+  const pace = useRef(shortest); // shortest time between frames; calm mode may raise it to STEADY_SLOW
+  const gaps = useRef<number[]>([]); // calm mode: recent times between moving frames
+  const lastDrawn = useRef(0);
+  const steadySlow = useRef(false);
+  useEffect(() => {
+    pace.current = steadySlow.current ? Math.max(shortest, STEADY_SLOW) : shortest;
+  }, [shortest]);
 
   /** `ms`: the longest it stays awake. `quiet`: how soon it may go still once nothing moves (default: `ms`). */
   const wake = (ms: number, quiet = ms) => {
@@ -93,21 +109,26 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
         // Waking up after a still spell: restart the frame timer, or the first frame would think seconds had passed
         // and every easing movement (chair swivel, book sliding out) would jump straight to its end.
         clock.getDelta();
+        lastDrawn.current = 0; // the gap since the last frame before resting is not a slow frame
         drawing = true;
         moving.current = true;
       }
-      if (now - last < shortest - 1) return;
+      if (now - last < pace.current - 1) return;
       last = now;
       invalidate();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [invalidate, shortest, calm, gl, clock]);
+  }, [invalidate, calm, gl, clock]);
 
   // Calm mode: what wakes the room up.
   useEffect(() => {
     if (!calm) return;
-    wake(AWAKE_AFTER_LOAD);
+    if (shownOnce) wake(AWAKE_AFTER_CHANGE, flight(true).duration * 1000 + QUIET_AFTER_FLIGHT);
+    else {
+      wake(AWAKE_AFTER_LOAD);
+      setTimeout(() => (shownOnce = true), AWAKE_AFTER_LOAD); // (a timer, so a quick remount still counts as loading)
+    }
     const unsubscribe = useRoom.subscribe((now, before) => {
       // A new destination: wait for the flight. Anything else (a window opening, day / night): a short pause.
       if (now.focus !== before.focus) wake(AWAKE_AFTER_CHANGE, flight(true).duration * 1000 + QUIET_AFTER_FLIGHT);
@@ -167,10 +188,26 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     const full = state.viewport.dpr;
     const wanted = moving.current ? Math.min(MOVING_DPR, full) : full;
     if (state.gl.getPixelRatio() !== wanted) state.gl.setPixelRatio(wanted);
-    // Shadows: only after something moved; while it keeps moving, every few frames; always on the last frame.
-    if (shadowState.dirty && (turn.current === 0 || !moving.current)) {
+
+    // Watch the speed while moving; a phone that cannot hold 60 switches to a steady 30.
+    const now = performance.now();
+    if (moving.current && !steadySlow.current) {
+      if (lastDrawn.current) gaps.current.push(now - lastDrawn.current);
+      if (gaps.current.length > 40) gaps.current.shift();
+      if (gaps.current.length === 40 && [...gaps.current].sort((a, b) => a - b)[20] > SLOW_FRAME) {
+        steadySlow.current = true;
+        pace.current = Math.max(pace.current, STEADY_SLOW);
+      }
+    }
+    lastDrawn.current = moving.current ? now : 0;
+
+    // Shadows: only after something moved, and only on the last, sharp frame. A shadow pass every few moving
+    // frames made frames uneven, which read as stutter on phones.
+    // (The very first frame always gets them, so the room never appears without shadows.)
+    if (shadowState.dirty && (!moving.current || !shadowState.drawnOnce)) {
       state.gl.shadowMap.needsUpdate = true;
       shadowState.dirty = false;
+      shadowState.drawnOnce = true;
     }
   });
   return null;

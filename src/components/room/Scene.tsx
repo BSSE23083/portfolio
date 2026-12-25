@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import gsap from "gsap";
 import * as THREE from "three";
@@ -27,11 +27,20 @@ const damp = THREE.MathUtils.damp;
 // Camera moves follow real time even if a frame is slow (no slow-motion catch-up).
 gsap.ticker.lagSmoothing(0);
 
-/** `lite` (phones): a smaller shadow picture and simpler matte materials. */
-export function Scene({ lite = false }: { lite?: boolean }) {
+/** True while the camera is at this object. Small parts listen to this, so a move never re-renders the whole room. */
+const useFocused = (id: string) => useRoom((s) => s.focus === id);
+const PulledBooks = () => <Books pulled={useFocused("books")} />;
+const LitPhone = () => <Phone on={useFocused("phone")} />;
+const FlippingSketchbook = () => <Sketchbook flipping={useFocused("sketchbook")} />;
+
+/**
+ * `lite` (phones): a smaller shadow picture and simpler matte materials.
+ * Memoized, and it does not listen to the camera's stop: re-rendering the whole room at the start of every move
+ * cost a visible stutter on phones.
+ */
+export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
   const theme = useRoom((s) => s.theme);
   const toggleTheme = useRoom((s) => s.toggleTheme);
-  const focus = useRoom((s) => s.focus);
   const lights = LIGHTS[theme];
 
   return (
@@ -68,31 +77,31 @@ export function Scene({ lite = false }: { lite?: boolean }) {
           <Monitor />
         </Interactive>
         <Interactive id="books" labelY={0.36} position={[0.42, RISER_TOP, -0.2]}>
-          <Books pulled={focus === "books"} />
+          <PulledBooks />
         </Interactive>
 
         {/* On the desktop */}
         <Interactive id="phone" labelY={0.14} position={[-0.55, DESK_TOP, -0.02]} rotation={[0, 0.1, 0]}>
-          <Phone on={focus === "phone"} />
+          <LitPhone />
         </Interactive>
         <Interactive id="camera" labelY={0.22} position={[-0.3, DESK_TOP, -0.028]} rotation={[0, -1.25, 0]}>
           <DSLRCamera />
         </Interactive>
         <Interactive id="sketchbook" labelY={0.14} position={[-0.33, DESK_TOP, 0.19]} rotation={[0, 0.05, 0]} scale={0.78}>
-          <Sketchbook flipping={focus === "sketchbook"} />
+          <FlippingSketchbook />
         </Interactive>
         <Interactive id="vr" labelY={0.22} position={[0.4, DESK_TOP, 0.13]} rotation={[0, -0.35, 0]}>
           <VRHeadset />
         </Interactive>
       </Desk>
 
-      <SeatedAbdul waving={focus === "character"} />
+      <SeatedAbdul />
 
       {lite && <CheapMaterials />}
       <RoomRenderer vignette={lights.vignette} />
     </>
   );
-}
+});
 
 /**
  * Development only: when "P" is pressed, saves the frame that was just drawn as public/room-still.jpg.
@@ -229,12 +238,11 @@ function DevStillCapture() {
 }
 
 /** Chair + character. When selected, the chair swivels toward the camera and he waves. */
-function SeatedAbdul({ waving }: { waving: boolean }) {
+function SeatedAbdul() {
+  const waving = useFocused("character");
   const group = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
   const lastSeat = useRef<number[]>([]);
-  // Phones: no face light. Every light costs every pixel, even switched off, and this one is off almost always.
-  const calm = useRoom((s) => s.calm);
 
   useFrame((_, dt) => {
     // A soft warm light on his face fades in while he waves (otherwise he is a silhouette against the lamp).
@@ -248,7 +256,7 @@ function SeatedAbdul({ waving }: { waving: boolean }) {
 
   return (
     <group ref={group} position={SEAT.position} rotation={[0, SEAT.rotationY, 0]}>
-      {!calm && <pointLight ref={faceLight} position={[0.25, 1.45, -1.0]} color="#ffd9b0" intensity={0} distance={3} decay={1.5} />}
+      <pointLight ref={faceLight} position={[0.25, 1.45, -1.0]} color="#ffd9b0" intensity={0} distance={3} decay={1.5} />
       <Interactive id="character" labelY={1.5} bounce={0.5}>
         <Chair />
         <Character waving={waving} />

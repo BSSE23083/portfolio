@@ -31,6 +31,7 @@ export function Character({ waving = false }: { waving?: boolean }) {
   const leftHand = useRef<THREE.Mesh>(null);
   const rightHand = useRef<THREE.Mesh>(null);
   const lastPose = useRef<number[]>([]);
+  const waveSince = useRef(0);
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
@@ -65,11 +66,15 @@ export function Character({ waving = false }: { waving?: boolean }) {
       const arm = rightArm.current.rotation;
       const fore = rightForearm.current.rotation;
       if (waving) {
+        // Phones (calm): he waves for a moment, then holds his hand up, so the room can go still again.
+        if (!waveSince.current) waveSince.current = performance.now();
+        const waveDone = !live && performance.now() - waveSince.current > 1500;
         arm.x = damp(arm.x, 0.3, 6, dt);
         arm.z = damp(arm.z, 2.2, 6, dt);
         fore.x = damp(fore.x, 0.2, 6, dt);
-        fore.z = damp(fore.z, 0.55 + Math.sin(t * 9) * 0.4, 10, dt);
+        fore.z = damp(fore.z, 0.55 + (waveDone ? 0 : Math.sin(t * 9) * 0.4), 10, dt);
       } else {
+        waveSince.current = 0;
         arm.x = damp(arm.x, UPPER_ARM, 6, dt);
         arm.z = damp(arm.z, 0, 6, dt);
         fore.x = damp(fore.x, FOREARM + tapR, 14, dt);
