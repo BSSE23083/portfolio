@@ -8,6 +8,7 @@ import { Box } from "./primitives";
 import { StaticMerge } from "./StaticMerge";
 import { SEAT_LIFT, SEAT_TOP } from "./Chair";
 import { useRoom } from "../store";
+import { reportIfMoved } from "./PaceFrames";
 
 const damp = THREE.MathUtils.damp;
 
@@ -29,6 +30,7 @@ export function Character({ waving = false }: { waving?: boolean }) {
   const rightForearm = useRef<THREE.Group>(null);
   const leftHand = useRef<THREE.Mesh>(null);
   const rightHand = useRef<THREE.Mesh>(null);
+  const lastPose = useRef<number[]>([]);
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
@@ -74,6 +76,13 @@ export function Character({ waving = false }: { waving?: boolean }) {
         fore.z = damp(fore.z, 0, 8, dt);
       }
     }
+
+    // Shadows on phones are redrawn only when something moves: report when any part of him did.
+    const parts = [torso, head, leftArm, rightArm, leftForearm, rightForearm, leftHand, rightHand];
+    reportIfMoved(
+      lastPose.current,
+      parts.flatMap((p) => (p.current ? [p.current.rotation.x, p.current.rotation.y, p.current.rotation.z, p.current.scale.y] : [])),
+    );
   });
 
   return (

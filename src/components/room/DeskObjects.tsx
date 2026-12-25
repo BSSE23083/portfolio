@@ -7,6 +7,7 @@ import { COLORS } from "@/config/scene.config";
 import { Box, Cyl, useCanvasTexture } from "./primitives";
 import { StaticMerge } from "./StaticMerge";
 import { useRoom } from "../store";
+import { reportIfMoved } from "./PaceFrames";
 
 type GroupProps = ThreeElements["group"];
 
@@ -74,6 +75,7 @@ export function Phone({ on = false, ...props }: GroupProps & { on?: boolean }) {
 export function Sketchbook({ flipping = false, ...props }: GroupProps & { flipping?: boolean }) {
   const flip = useRef<THREE.Group>(null);
   const progress = useRef(0);
+  const lastFlip = useRef<number[]>([]);
 
   // While selected, a page turns from right to left every few seconds.
   useFrame((_, dt) => {
@@ -85,6 +87,7 @@ export function Sketchbook({ flipping = false, ...props }: GroupProps & { flippi
     const eased = turn * turn * (3 - 2 * turn);
     flip.current.visible = flipping && turn < 1;
     flip.current.rotation.z = eased * Math.PI;
+    reportIfMoved(lastFlip.current, [flip.current.visible ? 1 : 0, flip.current.rotation.z]);
   });
 
   const page = useCanvasTexture(256, 340, (ctx, w, h) => {
@@ -211,6 +214,7 @@ const BOOKS = [
 export function Books({ pulled = false, ...props }: GroupProps & { pulled?: boolean }) {
   const book = useRef<THREE.Mesh>(null);
   const PULLED = 2; // which book slides out
+  const lastBook = useRef<number[]>([]);
 
   useFrame((_, dt) => {
     if (!book.current) return;
@@ -218,6 +222,7 @@ export function Books({ pulled = false, ...props }: GroupProps & { pulled?: bool
     b.position.z = THREE.MathUtils.damp(b.position.z, pulled ? 0.1 : 0, 5, dt);
     b.position.y = THREE.MathUtils.damp(b.position.y, BOOKS[PULLED].h / 2 + (pulled ? 0.02 : 0), 5, dt);
     b.rotation.x = THREE.MathUtils.damp(b.rotation.x, pulled ? 0.2 : 0, 5, dt);
+    reportIfMoved(lastBook.current, [b.position.z, b.position.y, b.rotation.x]);
   });
 
   let x = 0;

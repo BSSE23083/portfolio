@@ -12,6 +12,7 @@ import { About } from "../screens/About";
 import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
 import { PaceFrames } from "./PaceFrames";
+import { FpsMeter } from "./FpsMeter";
 import { Scene } from "./Scene";
 
 /** Phones never draw the room at less than this many device pixels per CSS pixel (below it, it looks blurry). */
@@ -41,6 +42,7 @@ export default function RoomExperience() {
   const [settled, setSettled] = useState(false); // the first seconds (loading, first frames) say nothing about speed
   const [still, setStill] = useState(false); // true when the device cannot run the 3D room
   const [page, setPage] = useState(0); // which page of a multi-page screen (the books) is showing
+  const [showFps, setShowFps] = useState(false); // ?fps=1: a small speed readout (for testing on a phone)
   const [visit, setVisit] = useState(0); // goes up with every visit, so a section always opens fresh (top of the page)
   const screenOpenRef = useRef(false);
   const sheet = useRef<HTMLDivElement>(null);
@@ -68,6 +70,7 @@ export default function RoomExperience() {
     }
     const isPhone = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     setPhone(isPhone);
+    setShowFps(query.get("fps") === "1");
     // Phones: the room holds still and is drawn only when something changes. ?calm=0 / ?calm=1 forces it.
     const calmParam = query.get("calm");
     setCalm(calmParam ? calmParam === "1" : isPhone);
@@ -264,6 +267,7 @@ export default function RoomExperience() {
           )}
           {!paused && <PaceFrames shortest={slow ? 33 : phone ? 15 : 10.5} shadowEvery={phone ? 3 : 2} />}
           <Scene lite={lite} />
+          {showFps && <FpsMeter />}
         </Suspense>
       </Canvas>
       )}

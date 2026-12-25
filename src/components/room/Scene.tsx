@@ -20,6 +20,7 @@ import { Trophies } from "./Trophies";
 import { StaticMerge } from "./StaticMerge";
 import { RoomRenderer } from "./RoomRenderer";
 import { CheapMaterials } from "./CheapMaterials";
+import { reportIfMoved } from "./PaceFrames";
 
 const damp = THREE.MathUtils.damp;
 
@@ -231,6 +232,7 @@ function DevStillCapture() {
 function SeatedAbdul({ waving }: { waving: boolean }) {
   const group = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
+  const lastSeat = useRef<number[]>([]);
 
   useFrame((_, dt) => {
     // A soft warm light on his face fades in while he waves (otherwise he is a silhouette against the lamp).
@@ -239,6 +241,7 @@ function SeatedAbdul({ waving }: { waving: boolean }) {
     const g = group.current;
     g.rotation.y = damp(g.rotation.y, waving ? SEAT.waveRotationY : SEAT.rotationY, 3.2, dt);
     g.position.z = damp(g.position.z, SEAT.position[2] + (waving ? SEAT.waveSlideBack : 0), 3.2, dt);
+    reportIfMoved(lastSeat.current, [g.rotation.y, g.position.z]); // the chair swivels: shadows change
   });
 
   return (

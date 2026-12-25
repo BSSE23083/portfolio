@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { COLORS, LAMP, LIGHTS, ROOM, SHADOWS, type ThemeName } from "@/config/scene.config";
 import { Cyl, useCanvasTexture } from "./primitives";
 import { Interactive } from "./Interactive";
+import { somethingMoved } from "./PaceFrames";
 
 /**
  * Pendant lamp hanging from the ceiling. Its warm light pooled on the desk is the focus of the scene.
@@ -37,6 +38,7 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
 
   // The pull cord dips when tugged, then springs back.
   useFrame((_, dt) => {
+    if (tug.current > 0) somethingMoved(); // the cord's shadow moves too
     tug.current = Math.max(0, tug.current - dt * 2.5);
     if (pull.current) pull.current.position.y = -Math.sin(tug.current * Math.PI) * 0.06;
   });

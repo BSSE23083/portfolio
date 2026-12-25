@@ -7,6 +7,34 @@ const AWAKE_AFTER_CHANGE = 2800;
 /** Calm mode: how long it keeps drawing after loading or after a drag ends. */
 const AWAKE_AFTER_LOAD = 4000;
 const AWAKE_AFTER_DRAG = 1500;
+/**
+ * Calm mode: resolution (device pixels per CSS pixel) while the view is moving. Drawing at 1.25 instead of 2 is about
+ * 2.5 times fewer pixels per frame, and the softness is hard to see while things move. When everything stops, one
+ * sharp frame is drawn at the full resolution.
+ */
+export const MOVING_DPR = 1.25;
+
+/**
+ * Calm mode: shadows are redrawn only when something in the room moved (the camera moving does not change them).
+ * Anything that moves calls this: the chair swivel, his arms, the book sliding out, the page turn, the lamp cord.
+ */
+const shadowState = { dirty: true };
+export function somethingMoved() {
+  shadowState.dirty = true;
+}
+
+/**
+ * Calls somethingMoved() when any of `values` changed since the last call. `memory` is an array the caller keeps
+ * (for example in a ref) to remember the previous values.
+ */
+export function reportIfMoved(memory: number[], values: number[]) {
+  let moved = memory.length !== values.length;
+  for (let i = 0; i < values.length; i++) {
+    if (Math.abs((memory[i] ?? 0) - values[i]) > 1e-5) moved = true;
+    memory[i] = values[i];
+  }
+  if (moved) somethingMoved();
+}
 
 /**
  * Asks for each frame of the room, so it stays light on the graphics card without changing how it looks:
@@ -17,8 +45,9 @@ const AWAKE_AFTER_DRAG = 1500;
  * faster ones; 33 = a steady 30 frames per second). `shadowEvery`: redraw the shadow picture every this many frames.
  *
  * Calm mode (phones, `calm` in the store): nothing in the room moves on its own, so it is drawn only for a few seconds
- * after something changes (a tap, a camera flight, day / night, a drag, a new screen size), then one last frame with
- * fresh shadows, and then not at all until the next change. A still room costs the phone almost nothing.
+ * after something changes (a tap, a camera flight, day / night, a drag, a new screen size), then one last sharp frame,
+ * and then not at all until the next change. A still room costs the phone almost nothing. While it moves, it is drawn
+ * at a lower resolution (MOVING_DPR), and shadows are redrawn only when an object moved (`somethingMoved`).
  */
 export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: number; shadowEvery?: number }) {
   const invalidate = useThree((s) => s.invalidate);
@@ -27,6 +56,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
   const size = useThree((s) => s.size);
   const calm = useRoom((s) => s.calm);
   const awakeUntil = useRef(0);
+  const moving = useRef(true); // calm mode: drawing frames (low resolution) rather than resting (sharp)
 
   const wake = (ms: number) => {
     awakeUntil.current = Math.max(awakeUntil.current, performance.now() + ms);
@@ -39,10 +69,10 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       if (calm && now > awakeUntil.current) {
-        // Just gone still: one last frame, with the shadows brought up to date. Then nothing.
+        // Just gone still: one last frame, sharp, with the shadows up to date if anything moved. Then nothing.
         if (drawing) {
           drawing = false;
-          gl.shadowMap.needsUpdate = true;
+          moving.current = false;
           invalidate();
         }
         return;
@@ -52,6 +82,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
         // and every easing movement (chair swivel, book sliding out) would jump straight to its end.
         clock.getDelta();
         drawing = true;
+        moving.current = true;
       }
       if (now - last < shortest - 1) return;
       last = now;
@@ -69,6 +100,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
       if (now.focus !== before.focus || now.theme !== before.theme || now.screenOpen !== before.screenOpen || now.hovered !== before.hovered) {
         wake(AWAKE_AFTER_CHANGE);
       }
+      if (now.theme !== before.theme) somethingMoved(); // the lights change, so do the shadows
     });
     // Dragging on the room turns the view a little: keep drawing while the finger moves, and while it eases out.
     const canvas = gl.domElement;
@@ -112,7 +144,20 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
   const turn = useRef(0);
   useFrame((state) => {
     turn.current = (turn.current + 1) % shadowEvery;
-    if (turn.current === 0) state.gl.shadowMap.needsUpdate = true;
+    if (!useRoom.getState().calm) {
+      if (turn.current === 0) state.gl.shadowMap.needsUpdate = true;
+      return;
+    }
+    // Calm mode. Resolution: low while moving, full for the last (still) frame. This runs just before the room is
+    // drawn in the same frame (RoomRenderer draws at priority 1), so the screen never shows an empty canvas.
+    const full = state.viewport.dpr;
+    const wanted = moving.current ? Math.min(MOVING_DPR, full) : full;
+    if (state.gl.getPixelRatio() !== wanted) state.gl.setPixelRatio(wanted);
+    // Shadows: only after something moved; while it keeps moving, every few frames; always on the last frame.
+    if (shadowState.dirty && (turn.current === 0 || !moving.current)) {
+      state.gl.shadowMap.needsUpdate = true;
+      shadowState.dirty = false;
+    }
   });
   return null;
 }
