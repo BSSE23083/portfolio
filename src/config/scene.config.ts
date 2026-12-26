@@ -184,6 +184,13 @@ export const LIGHTS = {
     window: "#31457f",
     bloom: 0.35,
     vignette: 0.62,
+    // Desktop only (FX in detail.ts):
+    /** Soft light from in front, above and right of the camera, so faces and fronts are modelled. No shadow. */
+    key: { color: "#c8d2ff", intensity: 0.12, position: [-0.7, 3.7, 2.9] as Vec3 },
+    /** Light given off by the monitor and laptop screens (practical lights). */
+    screens: { monitor: "#9fb3ff", laptop: "#cfd8ff", intensity: 0.5 },
+    /** Final color grade: cool shadows, warm highlights, a little more contrast. */
+    grade: { lift: [0.0, 0.004, 0.016], gain: [1.05, 1.0, 0.93], contrast: 1.1, saturation: 1.06 } as Grade,
   },
   light: {
     background: "#cfd9e6",
@@ -194,7 +201,14 @@ export const LIGHTS = {
     window: "#dcecff",
     bloom: 0.15,
     vignette: 0.3,
+    key: { color: "#fff0dc", intensity: 0.7, position: [-0.7, 3.7, 2.9] as Vec3 },
+    screens: { monitor: "#b8c6ff", laptop: "#dfe5ff", intensity: 0.12 },
+    grade: { lift: [0.008, 0.005, 0.0], gain: [1.03, 1.01, 0.97], contrast: 1.07, saturation: 1.06 } as Grade,
   },
 };
 
 export type ThemeName = keyof typeof LIGHTS;
+
+/** Color grade, applied to the finished picture (0-1 screen values): `lift` raises the darks toward a color, `gain`
+ * tints the lights, then contrast around mid grey and saturation (1 = unchanged). */
+export type Grade = { lift: [number, number, number]; gain: [number, number, number]; contrast: number; saturation: number };

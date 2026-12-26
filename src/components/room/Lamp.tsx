@@ -5,9 +5,10 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS, LAMP, LIGHTS, ROOM, SHADOWS, type ThemeName } from "@/config/scene.config";
 import { Cyl, useCanvasTexture } from "./primitives";
-import { DETAIL, sides } from "./detail";
+import { DETAIL, FX, sides } from "./detail";
 import { Interactive } from "./Interactive";
 import { somethingMoved } from "./PaceFrames";
+import { bloomSource } from "./RoomRenderer";
 
 /**
  * Pendant lamp hanging from the ceiling. Its warm light pooled on the desk is the focus of the scene.
@@ -67,9 +68,10 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
       </mesh>
 
       {/* Bulb (bright enough to bloom) */}
-      <mesh position={[0, -0.05, 0]}>
+      <mesh position={[0, -0.05, 0]} ref={bloomSource}>
         <icosahedronGeometry args={[0.04, DETAIL.on ? 3 : 1]} />
-        <meshBasicMaterial color={new THREE.Color(light.color).multiplyScalar(theme === "dark" ? 2.4 : 1.2)} />
+        {/* Desktop effects: far brighter than anything the lamp lights, so it alone sets off the bloom */}
+        <meshBasicMaterial color={new THREE.Color(light.color).multiplyScalar((theme === "dark" ? 2.4 : 1.2) * (FX.on ? 25 : 1))} />
       </mesh>
 
       {/* Its glow: a soft round picture that always faces the camera */}

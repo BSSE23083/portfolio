@@ -2,6 +2,9 @@ import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useRoom } from "../store";
+import { FX } from "./detail";
+import { GRADE_UNIFORMS, setGrade } from "./desktopShading";
+import type { Grade } from "@/config/scene.config";
 
 /** Meshes of the object under the cursor are put on this layer, so they can be drawn on their own. */
 const HOVER_LAYER = 1;
@@ -62,19 +65,95 @@ function makeVignette() {
   return { scene, material, geometry };
 }
 
+const FULL_SCREEN = `varying vec2 vUv;
+  void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+/** Bloom (desktop): only things that give off light (the bulb, the screens) glow, never a brightly lit surface. */
+const BLOOM = {
+  layer: 2, // glowing meshes are put on this layer (`bloomSource`)
+  levels: 4, // the glow is drawn at 1/4 of the screen size, then blurred through 1/8, 1/16 and 1/32
+};
+
+/** Marks a mesh as a light source for the bloom (it keeps being drawn normally too). Use as a mesh `ref`. */
+export function bloomSource(mesh: THREE.Object3D | null) {
+  mesh?.layers.enable(BLOOM.layer);
+}
+
+/**
+ * Desktop: the glowing parts are drawn again into a small picture, blurred over a few even smaller copies and added
+ * onto the finished room. The room itself is still drawn straight to the screen (the color grade happens inside each
+ * material, see desktopShading.ts): drawing it into an extra picture first cost more than the room itself.
+ */
+function makeBloom() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const mesh = new THREE.Mesh(geometry);
+  mesh.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(mesh);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const levels = Array.from(
+    { length: BLOOM.levels },
+    () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }),
+  );
+
+  const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, blending: THREE.Blending = THREE.NoBlending) =>
+    new THREE.ShaderMaterial({ vertexShader: FULL_SCREEN, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending, toneMapped: false });
+  // Shrink (blurs as it goes)
+  const down = pass(
+    `uniform sampler2D source; uniform vec2 texel; varying vec2 vUv;
+    void main() {
+      vec3 c = texture2D(source, vUv).rgb * 4.0;
+      c += texture2D(source, vUv + texel * vec2(-1.0, -1.0)).rgb + texture2D(source, vUv + texel * vec2(1.0, -1.0)).rgb;
+      c += texture2D(source, vUv + texel * vec2(-1.0, 1.0)).rgb + texture2D(source, vUv + texel * vec2(1.0, 1.0)).rgb;
+      gl_FragColor = vec4(c / 8.0, 1.0);
+    }`,
+    { source: { value: null }, texel: { value: new THREE.Vector2() } },
+  );
+  // Grow back, added onto the next larger copy
+  const up = pass(
+    `uniform sampler2D source; uniform vec2 texel; varying vec2 vUv;
+    void main() {
+      vec3 c = texture2D(source, vUv + texel * vec2(-2.0, 0.0)).rgb + texture2D(source, vUv + texel * vec2(2.0, 0.0)).rgb;
+      c += texture2D(source, vUv + texel * vec2(0.0, -2.0)).rgb + texture2D(source, vUv + texel * vec2(0.0, 2.0)).rgb;
+      c += (texture2D(source, vUv + texel * vec2(-1.0, -1.0)).rgb + texture2D(source, vUv + texel * vec2(1.0, -1.0)).rgb
+        + texture2D(source, vUv + texel * vec2(-1.0, 1.0)).rgb + texture2D(source, vUv + texel * vec2(1.0, 1.0)).rgb) * 2.0;
+      gl_FragColor = vec4(c / 12.0, 1.0);
+    }`,
+    { source: { value: null }, texel: { value: new THREE.Vector2() } },
+    THREE.AdditiveBlending,
+  );
+  // Onto the screen: added, and softly limited so even the bulb's glow never turns into a flat white blob
+  const add = pass(
+    `uniform sampler2D source; uniform float strength; varying vec2 vUv;
+    void main() {
+      gl_FragColor = vec4(1.0 - exp(-texture2D(source, vUv).rgb * strength), 1.0);
+    }`,
+    { source: { value: levels[0].texture }, strength: { value: 0.3 } },
+    THREE.AdditiveBlending,
+  );
+
+  return { scene, camera, mesh, levels, down, up, add, geometry };
+}
+
 /**
  * Draws the room straight to the screen. (It used to go through a chain of full-screen effects, which took about
  * 18 of the 29 ms per frame on a laptop's built-in graphics.) Edges are smoothed by the graphics card itself, the
  * bulb's glow is a picture in Lamp.tsx, and the hover outline costs nothing unless something is hovered.
  */
-export function RoomRenderer({ vignette }: { vignette: number }) {
+export function RoomRenderer({ vignette, bloom = 0, grade }: { vignette: number; bloom?: number; grade?: Grade }) {
   const scene = useThree((s) => s.scene);
   const outline = useMemo(makeOutline, []);
   const corners = useMemo(makeVignette, []);
+  // Desktop: bloom from the bulb and screens (makeBloom); the color grade is in desktopShading.ts.
+  const glow = useMemo(() => (FX.bloom ? makeBloom() : null), []);
+  const buffer = useMemo(() => new THREE.Vector2(), []);
 
   useEffect(() => {
     corners.material.uniforms.darkness.value = vignette;
-  }, [corners, vignette]);
+    if (glow) glow.add.uniforms.strength.value = bloom;
+    if (FX.on && grade) setGrade(grade);
+  }, [corners, glow, vignette, bloom, grade]);
 
   useEffect(
     () => () => {
@@ -82,14 +161,53 @@ export function RoomRenderer({ vignette }: { vignette: number }) {
       outline.edge.dispose();
       corners.material.dispose();
       corners.geometry.dispose();
+      if (!glow) return;
+      glow.levels.forEach((t) => t.dispose());
+      [glow.down, glow.up, glow.add].forEach((m) => m.dispose());
+      glow.geometry.dispose();
     },
-    [outline, corners],
+    [outline, corners, glow],
   );
 
   useFrame(({ gl, camera, size }) => {
     gl.autoClear = true;
+    if (glow) gl.transmissionResolutionScale = 0.4; // the glass of water sees the room at 40% size (cheaper, sharp enough)
     gl.render(scene, camera);
     gl.autoClear = false;
+
+    if (glow) {
+      // The glowing parts only, at 1/4 size, then blurred down and back up, then added onto the screen
+      gl.getDrawingBufferSize(buffer);
+      const { levels } = glow;
+      if (levels[0].width !== Math.max(1, buffer.x >> 2) || levels[0].height !== Math.max(1, buffer.y >> 2)) {
+        levels.forEach((t, i) => t.setSize(Math.max(1, buffer.x >> (i + 2)), Math.max(1, buffer.y >> (i + 2))));
+      }
+      const background = scene.background;
+      scene.background = null;
+      camera.layers.set(BLOOM.layer);
+      gl.setRenderTarget(levels[0]);
+      gl.setClearColor(0x000000, 1); // black, not the room's background color (the next frame sets that again)
+      gl.clear();
+      gl.render(scene, camera);
+      camera.layers.set(0);
+      scene.background = background;
+
+      const draw = (material: THREE.ShaderMaterial, from: THREE.WebGLRenderTarget, to: THREE.WebGLRenderTarget, clear: boolean) => {
+        material.uniforms.source.value = from.texture;
+        material.uniforms.texel.value.set(1 / from.width, 1 / from.height);
+        glow.mesh.material = material;
+        gl.setRenderTarget(to);
+        if (clear) gl.clear();
+        gl.render(glow.scene, glow.camera);
+      };
+      for (let i = 1; i < levels.length; i++) draw(glow.down, levels[i - 1], levels[i], true);
+      for (let i = levels.length - 1; i > 0; i--) draw(glow.up, levels[i], levels[i - 1], false);
+
+      gl.setRenderTarget(null);
+      glow.mesh.material = glow.add;
+      gl.render(glow.scene, glow.camera);
+      GRADE_UNIFORMS.gradeSeed.value = (GRADE_UNIFORMS.gradeSeed.value + 17.13) % 1000; // the film grain moves
+    }
 
     const hovered = useRoom.getState().hovered;
     const object = hovered ? scene.getObjectByName(`interactive-${hovered}`) : undefined;

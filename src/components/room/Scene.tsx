@@ -11,7 +11,7 @@ import { Room } from "./Room";
 import { Curtains } from "./Curtains";
 import { Desk, DESK_TOP, RISER_TOP } from "./Desk";
 import { Monitor } from "./Monitor";
-import { Books, DSLRCamera, Holder, Laptop, Phone, Sketchbook, Speaker, VRHeadset } from "./DeskObjects";
+import { Books, DSLRCamera, Holder, Laptop, Phone, Sketchbook, Speaker, VRHeadset, WaterGlass } from "./DeskObjects";
 import { Chair } from "./Chair";
 import { Character } from "./Character";
 import { Lamp } from "./Lamp";
@@ -20,7 +20,7 @@ import { Trophies } from "./Trophies";
 import { StaticMerge } from "./StaticMerge";
 import { RoomRenderer } from "./RoomRenderer";
 import { CheapMaterials } from "./CheapMaterials";
-import { DETAIL } from "./detail";
+import { DETAIL, FX } from "./detail";
 import { reportIfMoved } from "./PaceFrames";
 
 const damp = THREE.MathUtils.damp;
@@ -58,6 +58,7 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
         <ambientLight color={lights.ambient.color} intensity={lights.ambient.intensity} />
       )}
       <directionalLight color={lights.moon.color} intensity={lights.moon.intensity} position={lights.moon.position} />
+      {FX.lights && <directionalLight color={lights.key.color} intensity={lights.key.intensity} position={lights.key.position} />}
       <directionalLight color={lights.fill.color} intensity={lights.fill.intensity} position={lights.fill.position} />
       <Lamp theme={theme} onPull={toggleTheme} lite={lite} />
 
@@ -96,6 +97,7 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
         <Interactive id="sketchbook" labelY={0.14} position={[-0.33, DESK_TOP, 0.19]} rotation={[0, 0.05, 0]} scale={0.78}>
           <FlippingSketchbook />
         </Interactive>
+        {FX.glass && <WaterGlass position={[0.553, DESK_TOP, 0.215]} />}
         <Interactive id="vr" labelY={0.22} position={[0.4, DESK_TOP, 0.13]} rotation={[0, -0.35, 0]}>
           <VRHeadset />
         </Interactive>
@@ -104,7 +106,7 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
       <SeatedAbdul />
 
       {lite && <CheapMaterials />}
-      <RoomRenderer vignette={lights.vignette} />
+      <RoomRenderer vignette={lights.vignette} bloom={lights.bloom} grade={lights.grade} />
     </>
   );
 });

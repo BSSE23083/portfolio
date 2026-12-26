@@ -1,14 +1,16 @@
 "use client";
 
-import { useRef } from "react";
-import { useFrame, type ThreeElements } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import { useFrame, useThree, type ThreeElements } from "@react-three/fiber";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import * as THREE from "three";
-import { COLORS } from "@/config/scene.config";
+import { COLORS, LIGHTS } from "@/config/scene.config";
 import { Box, Cyl, useCanvasTexture } from "./primitives";
-import { DETAIL } from "./detail";
+import { DETAIL, FX } from "./detail";
 import { StaticMerge } from "./StaticMerge";
 import { useRoom } from "../store";
 import { reportIfMoved } from "./PaceFrames";
+import { bloomSource } from "./RoomRenderer";
 
 type GroupProps = ThreeElements["group"];
 
@@ -31,11 +33,12 @@ export function Laptop(props: GroupProps) {
       {/* Lid, hinged at the back edge and leaning away from the typist */}
       <group position={[0, 0.014, -0.11]} rotation={[-0.32, 0, 0]}>
         <Box size={[0.33, 0.215, 0.008]} position={[0, 0.1075, 0]} color={COLORS.laptop} metalness={DETAIL.on ? 0.45 : 0.1} roughness={DETAIL.on ? 0.38 : 0.7} />
-        <mesh position={[0, 0.108, 0.0045]}>
+        <mesh position={[0, 0.108, 0.0045]} ref={bloomSource}>
           <planeGeometry args={[0.31, 0.195]} />
           <meshBasicMaterial map={screen} />
         </mesh>
       </group>
+      {FX.lights && <ScreenLight kind="laptop" position={[0, 0.13, 0.03]} />}
     </group>
   );
 }
@@ -243,6 +246,70 @@ export function Books({ pulled = false, ...props }: GroupProps & { pulled?: bool
           />
         );
       })}
+    </group>
+  );
+}
+
+/** Desktop only: soft light given off by a screen (a practical light), stronger at night. No shadow. */
+export function ScreenLight({ kind, ...props }: { kind: "monitor" | "laptop" } & ThreeElements["pointLight"]) {
+  const theme = useRoom((s) => s.theme);
+  const screens = LIGHTS[theme].screens;
+  return <pointLight color={screens[kind]} intensity={screens.intensity} distance={1.1} decay={2} {...props} />;
+}
+
+/** How close (metres) the camera must be before the glass of water really refracts (it costs a second drawing of the room). */
+const REFRACT_WITHIN = 1.4;
+
+/**
+ * Desktop only: a glass of water at the front right corner of the desk, there for refraction: the desk, the wall and
+ * the headset's shadow bend and shift through the glass and the water. It reflects a soft studio light so it reads
+ * as glass. Refraction makes the graphics card draw the room a second time, so it is only switched on when the camera
+ * is close; from further away (a few pixels tall) the glass is simply see-through, which looks the same at that size.
+ */
+export function WaterGlass(props: GroupProps) {
+  const gl = useThree((s) => s.gl);
+  const group = useRef<THREE.Group>(null);
+  const looks = useMemo(() => {
+    const generator = new THREE.PMREMGenerator(gl);
+    const reflections = generator.fromScene(new RoomEnvironment(), 0.04).texture;
+    generator.dispose();
+    const shared = { roughness: 0.03, envMap: reflections, envMapIntensity: 0.6 };
+    const make = (refract: boolean, color: string, ior: number, thickness: number, side: THREE.Side = THREE.FrontSide) => {
+      const m = refract
+        ? new THREE.MeshPhysicalMaterial({ ...shared, transmission: 1, ior, thickness, color, side, attenuationColor: "#b9ddf5", attenuationDistance: ior < 1.4 ? 0.35 : Infinity })
+        : new THREE.MeshStandardMaterial({ ...shared, color, side, transparent: true, opacity: ior < 1.4 ? 0.35 : 0.18, depthWrite: false });
+      m.userData.noNoise = true;
+      return m;
+    };
+    const set = (refract: boolean) => [make(refract, "#f6fbff", 1.5, 0.003, THREE.DoubleSide), make(refract, "#eef8ff", 1.5, 0.008), make(refract, "#e4f3ff", 1.33, 0.05)];
+    return { near: set(true), far: set(false), reflections };
+  }, [gl]);
+
+  const here = useMemo(() => new THREE.Vector3(), []);
+  const showing = useRef<"near" | "far" | null>(null);
+  useFrame(({ camera }) => {
+    const g = group.current;
+    if (!g) return;
+    const want = camera.position.distanceTo(g.getWorldPosition(here)) < REFRACT_WITHIN ? "near" : "far";
+    if (showing.current === want) return;
+    showing.current = want;
+    g.children.forEach((child, i) => ((child as THREE.Mesh).material = looks[want][i]));
+  });
+
+  // The glass widens a little toward the top: radius at height y (from the bottom)
+  const r = (y: number) => 0.026 + (0.005 * y) / 0.09;
+  return (
+    <group {...props} ref={group}>
+      {/* Wall, thick base, water */}
+      <mesh position={[0, 0.045, 0]} material={looks.far[0]}>
+        <cylinderGeometry args={[r(0.09), r(0), 0.09, 48, 1, true]} />
+      </mesh>
+      <mesh position={[0, 0.004, 0]} material={looks.far[1]}>
+        <cylinderGeometry args={[r(0.008), r(0), 0.008, 48]} />
+      </mesh>
+      <mesh position={[0, 0.034, 0]} material={looks.far[2]}>
+        <cylinderGeometry args={[r(0.06) - 0.0018, r(0.008) - 0.0018, 0.052, 48]} />
+      </mesh>
     </group>
   );
 }

@@ -12,7 +12,8 @@ import { About } from "../screens/About";
 import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
 import { PaceFrames } from "./PaceFrames";
-import { DETAIL } from "./detail";
+import { DETAIL, FX } from "./detail";
+import { installDesktopShading } from "./desktopShading";
 import { FpsMeter } from "./FpsMeter";
 import { Scene } from "./Scene";
 
@@ -82,6 +83,11 @@ export default function RoomExperience() {
     // Desktop gets the detailed room (smoother round things, richer surfaces). ?detail=0 / ?detail=1 forces it.
     const detailParam = query.get("detail");
     DETAIL.on = detailParam ? detailParam === "1" : !isPhone;
+    // Desktop effects (noise, key and screen lights, glass, bloom, color grade). ?fx=0 turns them off.
+    FX.on = DETAIL.on && query.get("fx") !== "0";
+    const fxOff = (query.get("fxoff") ?? "").split(",");
+    (["noise", "grade", "lights", "glass", "bloom"] as const).forEach((part) => (FX[part] = FX.on && !fxOff.includes(part)));
+    if (FX.on) installDesktopShading();
     setShowFps(query.get("fps") === "1");
     setProbed(true);
     // Phones: the room holds still and is drawn only when something changes. ?calm=0 / ?calm=1 forces it.
