@@ -34,6 +34,7 @@ const useFocused = (id: string) => useRoom((s) => s.focus === id);
 const PulledBooks = () => <Books pulled={useFocused("books")} />;
 const LitPhone = () => <Phone on={useFocused("phone")} />;
 const FlippingSketchbook = () => <Sketchbook flipping={useFocused("sketchbook")} />;
+const showMonitor = () => useRoom.getState().setFocus("monitor", "click");
 
 /**
  * `lite` (phones): a smaller shadow picture and simpler matte materials.
@@ -80,8 +81,8 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
           <Holder kind="brushes" position={[0.35, RISER_TOP, -0.2]} />
           <Holder kind="pencils" position={[0.385, RISER_TOP, -0.125]} scale={0.55} />
         </StaticMerge>
-        {/* His hands rest on it, so it never hops */}
-        <Interactive id="laptop" labelY={0.3} bounce={0} position={[0.04, DESK_TOP, 0.13]}>
+        {/* Clicking the laptop flies to the monitor (same section). His hands rest on it, so it never hops. */}
+        <Interactive id="laptop" labelY={0.3} bounce={0} onActivate={showMonitor} position={[0.04, DESK_TOP, 0.13]}>
           <Laptop />
         </Interactive>
         <Interactive id="monitor" labelY={0.56} position={[-0.07, RISER_TOP, -0.2]} rotation={[0, 0.1, 0]}>
