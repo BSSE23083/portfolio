@@ -86,10 +86,13 @@ export default function RoomExperience() {
     // Desktop gets the detailed room (smoother round things, richer surfaces). ?detail=0 / ?detail=1 forces it.
     const detailParam = query.get("detail");
     DETAIL.on = detailParam ? detailParam === "1" : !isPhone;
-    // Desktop effects (noise, key and screen lights, bloom, color grade). ?fx=0 turns them off.
+    // Desktop effects (key and screen lights, bloom, color grade). ?fx=0 turns them off.
+    // Surface noise is off: Abdul wanted plain surfaces, only the desk keeps its wood grain (2026-12-27). ?fxon=noise
+    // brings it back for comparison.
     FX.on = DETAIL.on && query.get("fx") !== "0";
     const fxOff = (query.get("fxoff") ?? "").split(",");
-    (["noise", "grade", "lights", "bloom"] as const).forEach((part) => (FX[part] = FX.on && !fxOff.includes(part)));
+    (["grade", "lights", "bloom"] as const).forEach((part) => (FX[part] = FX.on && !fxOff.includes(part)));
+    FX.noise = FX.on && (query.get("fxon") ?? "").split(",").includes("noise");
     if (FX.on) installDesktopShading();
     setShowFps(query.get("fps") === "1");
     setProbed(true);

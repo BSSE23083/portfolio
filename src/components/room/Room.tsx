@@ -1,15 +1,15 @@
 "use client";
 
 import { COLORS, LIGHTS, ROOM, RUG, type ThemeName } from "@/config/scene.config";
-import { Box, useWeave } from "./primitives";
+import { Box } from "./primitives";
 
 /** Walls, skirting boards, plain floor with a rug, ceiling and the window behind the curtains. */
 export function Room({ theme }: { theme: ThemeName }) {
   const L = ROOM.wallLength;
   const H = ROOM.height;
 
-  // Desktop: a visible weave, about one repeat every 16 cm (phones: plain color).
-  const weave = useWeave([RUG.size[0] / 0.16, RUG.size[1] / 0.16]);
+  // Plain rug: Abdul removed every texture except the desk's wood grain (2026-12-27).
+  const weave = undefined;
 
   return (
     <group>
