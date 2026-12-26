@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { CAMERA, flight } from "@/config/scene.config";
-import { DEVICE_FILL, DEVICE_SCREENS, OBJECTS, TOUR, type ObjectId } from "@/config/objects";
+import { DEVICE_SCREENS, OBJECTS, deviceCorners, deviceFill, TOUR, type ObjectId } from "@/config/objects";
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
 import { createWheelSteps } from "../wheelSteps";
@@ -56,7 +56,7 @@ export default function RoomExperience() {
   const [page, setPage] = useState(0); // which page of a multi-page screen (the books) is showing
   const [showFps, setShowFps] = useState(false); // ?fps=1: a small speed readout (for testing on a phone)
   const [visit, setVisit] = useState(0); // goes up with every visit, so a section always opens fresh (top of the page)
-  const [wide, setWide] = useState(true); // wide enough to read a page on the monitor's or laptop's screen
+  const [aspect, setAspect] = useState(1.6); // width / height of the view (sets how much of it a device's screen fills)
   const screenOpenRef = useRef(false);
   const sheet = useRef<HTMLDivElement>(null);
   const showTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -104,7 +104,7 @@ export default function RoomExperience() {
   }, [setCalm]);
 
   useEffect(() => {
-    const measure = () => setWide(window.innerWidth >= 768);
+    const measure = () => setAspect(window.innerWidth / window.innerHeight);
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
@@ -190,10 +190,9 @@ export default function RoomExperience() {
     }
   }, [screenOpen]);
 
-  // A section shown on a device's own screen (monitor, laptop, phone), seen square on. Narrow screens show the monitor
-  // and laptop pages as a normal full window instead (the monitor's screen would be too small to read there).
+  // A section shown on a device's own screen (monitor, laptop, phone), seen square on, on every screen size.
   const device = shown ? OBJECTS[shown].device : undefined;
-  const onDevice = device === "phone" || (device !== undefined && wide);
+  const onDevice = device !== undefined;
 
   // Once a screen fully covers the room, stop drawing the 3D scene behind it (keeps scrolling smooth).
   const covers = screenOpen && shown !== "character" && !onDevice;
@@ -415,7 +414,13 @@ export default function RoomExperience() {
         {onDevice && device && (
           <div
             className={`device-screen is-${device}`}
-            style={{ "--ratio": DEVICE_SCREENS[device].width / DEVICE_SCREENS[device].height, "--fill": DEVICE_FILL } as React.CSSProperties}
+            style={
+              {
+                "--ratio": DEVICE_SCREENS[device].width / DEVICE_SCREENS[device].height,
+                "--fill": deviceFill(device, aspect),
+                borderRadius: deviceCorners(device),
+              } as React.CSSProperties
+            }
           >
             {device === "phone" ? (
               <PhoneContact key={visit} onClose={close} />

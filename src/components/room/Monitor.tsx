@@ -2,7 +2,10 @@
 
 import type { ThreeElements } from "@react-three/fiber";
 import { COLORS } from "@/config/scene.config";
-import { Box, useCanvasTexture } from "./primitives";
+import { useMemo } from "react";
+import { DEVICE_SCREENS } from "@/config/objects";
+import { Box, useCanvasTexture, useScreenGeometry } from "./primitives";
+import { slab } from "./Devices";
 import { DETAIL, FX } from "./detail";
 import { ScreenLight } from "./DeskObjects";
 import { bloomSource } from "./RoomRenderer";
@@ -32,15 +35,20 @@ export function Monitor(props: ThreeElements["group"]) {
     });
   });
 
+  const { width, height, radius } = DEVICE_SCREENS.monitor;
+  const screenShape = useScreenGeometry(width, height, radius);
+  const bezel = useMemo(() => slab(0.58, 0.345, 0.024, 0.014, 0.003), []); // rounded corners and soft edges
+
   return (
     <group {...props}>
       <StaticMerge>
         <Box size={[0.22, 0.012, 0.15]} position={[0, 0.006, 0]} color={COLORS.monitor} />
         <Box size={[0.035, 0.14, 0.025]} position={[0, 0.07, -0.03]} color={COLORS.monitor} />
         <group position={[0, 0.3, 0]} rotation={[-0.05, 0, 0]}>
-          <Box size={[0.58, 0.345, 0.024]} color={COLORS.monitor} roughness={DETAIL.on ? 0.45 : 0.85} />
-          <mesh name="screen-monitor" position={[0, 0.004, 0.0125]} ref={bloomSource}>
-            <planeGeometry args={[0.555, 0.312]} />
+          <mesh geometry={bezel} castShadow receiveShadow>
+            <meshStandardMaterial color={COLORS.monitor} roughness={DETAIL.on ? 0.45 : 0.85} />
+          </mesh>
+          <mesh name="screen-monitor" geometry={screenShape} position={[0, 0.004, 0.0125]} ref={bloomSource}>
             <meshBasicMaterial map={screen} />
           </mesh>
         </group>

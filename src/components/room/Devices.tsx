@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import * as THREE from "three";
 import { COLORS } from "@/config/scene.config";
 import { DEVICE_SCREENS } from "@/config/objects";
-import { Box, Cyl, useCanvasTexture } from "./primitives";
+import { Box, Cyl, roundedRect, useCanvasTexture, useScreenGeometry } from "./primitives";
 import { DETAIL, FX } from "./detail";
 import { StaticMerge } from "./StaticMerge";
 import { reportIfMoved } from "./PaceFrames";
@@ -16,29 +16,11 @@ type GroupProps = ThreeElements["group"];
 
 /* ---------- Shared shapes ---------- */
 
-/** Rectangle with round corners, centered on the origin. */
-function roundedRect(width: number, height: number, radius: number) {
-  const x = -width / 2;
-  const y = -height / 2;
-  const r = Math.min(radius, width / 2, height / 2);
-  const shape = new THREE.Shape();
-  shape.moveTo(x + r, y);
-  shape.lineTo(x + width - r, y);
-  shape.quadraticCurveTo(x + width, y, x + width, y + r);
-  shape.lineTo(x + width, y + height - r);
-  shape.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
-  shape.lineTo(x + r, y + height);
-  shape.quadraticCurveTo(x, y + height, x, y + height - r);
-  shape.lineTo(x, y + r);
-  shape.quadraticCurveTo(x, y, x + r, y);
-  return shape;
-}
-
 /**
  * A flat slab with round corners and softened edges (phone body, laptop base and lid). Width along x, height along y,
  * `depth` along z, centered on the origin.
  */
-function slab(width: number, height: number, depth: number, radius: number, edge = 0) {
+export function slab(width: number, height: number, depth: number, radius: number, edge = 0) {
   const geometry = new THREE.ExtrudeGeometry(roundedRect(width - 2 * edge, height - 2 * edge, Math.max(0.0005, radius - edge)), {
     depth: depth - 2 * edge,
     bevelEnabled: edge > 0,
@@ -119,11 +101,13 @@ export function Laptop(props: GroupProps) {
     () => ({
       base: slab(LAPTOP.width, LAPTOP.depth, LAPTOP.base, 0.012, 0.0025),
       lid: slab(LAPTOP.width, LAPTOP.lid, LAPTOP.lidThickness, 0.012, 0.0015),
+      bezel: new THREE.ShapeGeometry(roundedRect(LAPTOP.width - 0.006, LAPTOP.lid - 0.006, 0.01), 8),
       keys: keyboard(),
     }),
     [],
   );
-  const { width: sw, height: sh } = DEVICE_SCREENS.laptop;
+  const { width: sw, height: sh, radius: sr } = DEVICE_SCREENS.laptop;
+  const screenShape = useScreenGeometry(sw, sh, sr);
   // A design tool on the screen: layers on the left, three phone screens on the canvas, settings on the right.
   const screen = useCanvasTexture(640, 403, (ctx, w, h) => {
     ctx.fillStyle = "#1e1f24";
@@ -181,13 +165,11 @@ export function Laptop(props: GroupProps) {
         <group position={[0, LAPTOP.base, -LAPTOP.depth / 2 + 0.002]} rotation={[LAPTOP.tilt, 0, 0]}>
           <Solid geometry={shapes.lid} position={[0, LAPTOP.lid / 2, 0]} {...metal} />
           {/* Black glass bezel, and a small round logo on the back */}
-          <mesh position={[0, LAPTOP.lid / 2, LAPTOP.lidThickness / 2 + 0.0002]}>
-            <planeGeometry args={[LAPTOP.width - 0.008, LAPTOP.lid - 0.008]} />
+          <mesh geometry={shapes.bezel} position={[0, LAPTOP.lid / 2, LAPTOP.lidThickness / 2 + 0.0002]}>
             <meshStandardMaterial color="#0a0a0d" roughness={0.15} />
           </mesh>
           <Cyl radius={0.013} height={0.0006} segments={16} color="#c7cad1" metalness={DETAIL.on ? 0.8 : 0} roughness={0.25} rotation={[Math.PI / 2, 0, 0]} position={[0, LAPTOP.lid / 2 + 0.01, -LAPTOP.lidThickness / 2 - 0.0003]} castShadow={false} />
-          <mesh name="screen-laptop" position={[0, LAPTOP.lid / 2 + 0.003, LAPTOP.lidThickness / 2 + 0.0004]}>
-            <planeGeometry args={[sw, sh]} />
+          <mesh name="screen-laptop" geometry={screenShape} position={[0, LAPTOP.lid / 2 + 0.003, LAPTOP.lidThickness / 2 + 0.0004]}>
             <meshBasicMaterial map={screen} />
           </mesh>
           {/* Camera dot above the screen */}
@@ -255,7 +237,8 @@ export function Phone({ on = false, ...props }: GroupProps & { on?: boolean }) {
     }),
     [],
   );
-  const { width: sw, height: sh } = DEVICE_SCREENS.phone;
+  const { width: sw, height: sh, radius: sr } = DEVICE_SCREENS.phone;
+  const screenShape = useScreenGeometry(sw, sh, sr);
   // Lock screen: soft gradient wallpaper, the clock, and the notch (black) at the top
   const screen = useCanvasTexture(256, 554, (ctx, w, h) => {
     ctx.fillStyle = "#000";
@@ -301,8 +284,7 @@ export function Phone({ on = false, ...props }: GroupProps & { on?: boolean }) {
       <mesh geometry={shapes.glass} rotation={[-Math.PI / 2, 0, 0]} position={[0, IPHONE.thickness + 0.0001, 0]} receiveShadow>
         <meshStandardMaterial color="#060608" roughness={0.12} />
       </mesh>
-      <mesh name="screen-phone" rotation={[-Math.PI / 2, 0, 0]} position={[0, IPHONE.thickness + 0.0002, 0]}>
-        <planeGeometry args={[sw, sh]} />
+      <mesh name="screen-phone" geometry={screenShape} rotation={[-Math.PI / 2, 0, 0]} position={[0, IPHONE.thickness + 0.0002, 0]}>
         <meshBasicMaterial map={screen} color={on ? "#ffffff" : "#141418"} />
       </mesh>
     </group>

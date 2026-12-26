@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import gsap from "gsap";
 import * as THREE from "three";
 import { CAMERA, LIGHTS, SEAT, flight } from "@/config/scene.config";
-import { DEVICE_FILL, DEVICE_SCREENS, OBJECTS, type DeviceName, type ObjectId } from "@/config/objects";
+import { DEVICE_SCREENS, deviceFill, OBJECTS, type DeviceName, type ObjectId } from "@/config/objects";
 import { useRoom } from "../store";
 import { Room } from "./Room";
 import { Curtains } from "./Curtains";
@@ -22,7 +22,7 @@ import { StaticMerge } from "./StaticMerge";
 import { RoomRenderer } from "./RoomRenderer";
 import { CheapMaterials } from "./CheapMaterials";
 import { DETAIL, FX } from "./detail";
-import { reportIfMoved } from "./PaceFrames";
+import { reportIfMoved, somethingMoved } from "./PaceFrames";
 
 const damp = THREE.MathUtils.damp;
 
@@ -258,14 +258,26 @@ function SeatedAbdul() {
   const group = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
   const lastSeat = useRef<number[]>([]);
+  const screenAt = useRef(new THREE.Vector3());
 
-  useFrame((_, dt) => {
+  useFrame(({ camera, scene }, dt) => {
     // A soft warm light on his face fades in while he waves (otherwise he is a silhouette against the lamp).
     if (faceLight.current) faceLight.current.intensity = damp(faceLight.current.intensity, waving ? 1.6 : 0, 3, dt);
     if (!group.current) return;
     const g = group.current;
     g.rotation.y = damp(g.rotation.y, turned ? SEAT.waveRotationY : SEAT.rotationY, 3.2, dt);
     g.position.z = damp(g.position.z, SEAT.position[2] + (turned ? SEAT.waveSlideBack : 0), 3.2, dt);
+    // Upright views (phones) need the camera far back to fit the wide monitor or laptop, and he would stand between
+    // the camera and the screen: he is hidden once the camera is in front of him on its way in.
+    let hidden = false;
+    if (away) {
+      const screen = scene.getObjectByName(useRoom.getState().focus === "laptop" ? "screen-laptop" : "screen-monitor");
+      if (screen) hidden = camera.position.z > g.position.z - 0.35 && camera.position.distanceTo(screen.getWorldPosition(screenAt.current)) < 1.7;
+    }
+    if (g.visible === hidden) {
+      g.visible = !hidden;
+      somethingMoved(); // his shadow comes or goes
+    }
     reportIfMoved(lastSeat.current, [g.rotation.y, g.position.z]); // the chair swivels: shadows change
   });
 
@@ -432,7 +444,7 @@ function CameraRig() {
 
 /**
  * Where the camera stops to look square at a device's screen (monitor, laptop, phone): on the line straight out of the
- * screen's middle, just far enough that the screen fills DEVICE_FILL of the view. The section is then shown at exactly
+ * screen's middle, just far enough that the screen fills `deviceFill()` of the view. The section is then shown at exactly
  * that place and shape (a centered box, see `.device-screen` in globals.css), so it reads as being on the device.
  */
 function screenView(scene: THREE.Scene, id: ObjectId, device: DeviceName, fov: number, aspect: number) {
@@ -453,7 +465,8 @@ function screenView(scene: THREE.Scene, id: ObjectId, device: DeviceName, fov: n
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(turn);
   const { width, height } = DEVICE_SCREENS[device];
   const tan = Math.tan(THREE.MathUtils.degToRad(fov / 2));
-  const distance = Math.max(height / (2 * tan * DEVICE_FILL), width / (2 * tan * aspect * DEVICE_FILL));
+  const fill = deviceFill(device, aspect);
+  const distance = Math.max(height / (2 * tan * fill), width / (2 * tan * aspect * fill));
   const position = center.clone().addScaledVector(normal, distance);
   return { position: position.toArray(), target: center.toArray(), up: up.toArray() };
 }

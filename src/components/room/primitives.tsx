@@ -146,3 +146,35 @@ export function useWeave(repeat: [number, number]) {
   );
   return DETAIL.on ? texture : null;
 }
+
+/** Rectangle with round corners, centered on the origin. */
+export function roundedRect(width: number, height: number, radius: number) {
+  const x = -width / 2;
+  const y = -height / 2;
+  const r = Math.min(radius, width / 2, height / 2);
+  const shape = new THREE.Shape();
+  shape.moveTo(x + r, y);
+  shape.lineTo(x + width - r, y);
+  shape.quadraticCurveTo(x + width, y, x + width, y + r);
+  shape.lineTo(x + width, y + height - r);
+  shape.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+  shape.lineTo(x + r, y + height);
+  shape.quadraticCurveTo(x, y + height, x, y + height - r);
+  shape.lineTo(x, y + r);
+  shape.quadraticCurveTo(x, y, x + r, y);
+  return shape;
+}
+
+/**
+ * A flat screen with round corners (monitor, laptop, phone), facing +z. Its picture is stretched over the whole
+ * rectangle, so the corners are simply cut off, like a real display.
+ */
+export function useScreenGeometry(width: number, height: number, radius: number) {
+  return useMemo(() => {
+    const geometry = new THREE.ShapeGeometry(roundedRect(width, height, radius), 10);
+    const position = geometry.getAttribute("position");
+    const uv = geometry.getAttribute("uv");
+    for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / width + 0.5, position.getY(i) / height + 0.5);
+    return geometry;
+  }, [width, height, radius]);
+}

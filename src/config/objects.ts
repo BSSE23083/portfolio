@@ -12,15 +12,30 @@ export type ScreenId = "work" | "games" | "art" | "genai" | "brand" | "about" | 
 
 export type DeviceName = "monitor" | "laptop" | "phone";
 
-/** Width / height of each device's screen (the section is shown at exactly this shape). */
-export const DEVICE_SCREENS: Record<DeviceName, { width: number; height: number }> = {
-  monitor: { width: 0.555, height: 0.312 },
-  laptop: { width: 0.302, height: 0.19 },
-  phone: { width: 0.0646, height: 0.1398 }, // iPhone 14: 6.1 inch screen, upright
+/**
+ * Each device's screen in meters: width, height and the radius of its round corners. The 3D screen is built from these
+ * and the section is shown at exactly this shape, with the same round corners.
+ */
+export const DEVICE_SCREENS: Record<DeviceName, { width: number; height: number; radius: number }> = {
+  monitor: { width: 0.555, height: 0.312, radius: 0.007 },
+  laptop: { width: 0.302, height: 0.19, radius: 0.009 },
+  phone: { width: 0.0646, height: 0.1398, radius: 0.0084 }, // iPhone 14: 6.1 inch screen, upright
 };
 
-/** Share of the view the screen fills when the camera is in front of it (the rest shows the device and the room). */
-export const DEVICE_FILL = 0.88;
+/**
+ * Share of the view the screen fills when the camera is in front of it. Wide views leave room to see the monitor's or
+ * laptop's frame around the page; upright (phone) views fill nearly the whole width, so the page stays readable.
+ */
+export function deviceFill(device: DeviceName, aspect: number) {
+  if (device === "phone") return 0.86;
+  return aspect < 1 ? 0.94 : 0.8;
+}
+
+/** CSS corner radius that matches the 3D screen's round corners (as shares of its width / height). */
+export function deviceCorners(device: DeviceName) {
+  const { width, height, radius } = DEVICE_SCREENS[device];
+  return `${((radius / width) * 100).toFixed(2)}% / ${((radius / height) * 100).toFixed(2)}%`;
+}
 
 export type RoomObject = {
   /** Name shown on hover. */
