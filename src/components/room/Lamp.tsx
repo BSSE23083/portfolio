@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS, LAMP, LIGHTS, ROOM, SHADOWS, type ThemeName } from "@/config/scene.config";
 import { Cyl, useCanvasTexture } from "./primitives";
+import { DETAIL, sides } from "./detail";
 import { Interactive } from "./Interactive";
 import { somethingMoved } from "./PaceFrames";
 
@@ -57,17 +58,17 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
       {/* Shade: dark outside, warm inside */}
       <Cyl radius={0.03} height={0.05} color={COLORS.lampShade} position={[0, 0.065, 0]} castShadow={false} />
       <mesh position={[0, -0.03, 0]}>
-        <cylinderGeometry args={[0.05, 0.2, 0.15, 12, 1, true]} />
-        <meshStandardMaterial color={COLORS.lampShade} flatShading roughness={0.5} metalness={0.1} />
+        <cylinderGeometry args={[0.05, 0.2, 0.15, sides(12), 1, true]} />
+        <meshStandardMaterial color={COLORS.lampShade} flatShading={!DETAIL.on} roughness={DETAIL.on ? 0.35 : 0.5} metalness={DETAIL.on ? 0.3 : 0.1} />
       </mesh>
       <mesh position={[0, -0.03, 0]}>
-        <cylinderGeometry args={[0.048, 0.196, 0.15, 12, 1, true]} />
+        <cylinderGeometry args={[0.048, 0.196, 0.15, sides(12), 1, true]} />
         <meshBasicMaterial color={light.color} side={THREE.BackSide} />
       </mesh>
 
       {/* Bulb (bright enough to bloom) */}
       <mesh position={[0, -0.05, 0]}>
-        <icosahedronGeometry args={[0.04, 1]} />
+        <icosahedronGeometry args={[0.04, DETAIL.on ? 3 : 1]} />
         <meshBasicMaterial color={new THREE.Color(light.color).multiplyScalar(theme === "dark" ? 2.4 : 1.2)} />
       </mesh>
 
@@ -81,8 +82,8 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
         <group ref={pull}>
           <Cyl radius={0.003} height={0.3} segments={4} color="#d9d2c0" position={[0, -0.15, 0]} castShadow={false} />
           <mesh position={[0, -0.31, 0]}>
-            <icosahedronGeometry args={[0.018, 0]} />
-            <meshStandardMaterial color={COLORS.glassesRim} flatShading roughness={0.5} />
+            <icosahedronGeometry args={[0.018, DETAIL.on ? 2 : 0]} />
+            <meshStandardMaterial color={COLORS.glassesRim} flatShading={!DETAIL.on} roughness={DETAIL.on ? 0.3 : 0.5} metalness={DETAIL.on ? 0.5 : 0} />
           </mesh>
           <mesh position={[0, -0.2, 0]} visible={false}>
             <boxGeometry args={[0.12, 0.34, 0.12]} />

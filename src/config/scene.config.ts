@@ -176,7 +176,8 @@ export const COLORS = {
 export const LIGHTS = {
   dark: {
     background: "#0c0e17",
-    ambient: { color: "#5f6ea8", intensity: 0.5 },
+    // ground: desktop only, the color surfaces facing down pick up (light bounced off the floor)
+    ambient: { color: "#5f6ea8", ground: "#4a3c3a", intensity: 0.5 },
     moon: { color: "#7f9cff", intensity: 0.75, position: [-2.2, 2.2, -1.5] as Vec3 },
     fill: { color: "#39446e", intensity: 0.5, position: [-3, 2.5, 4] as Vec3 },
     lamp: { color: "#ffb86b", intensity: 15, glow: 1.3 },
@@ -186,7 +187,7 @@ export const LIGHTS = {
   },
   light: {
     background: "#cfd9e6",
-    ambient: { color: "#fff4e0", intensity: 1.15 },
+    ambient: { color: "#fff4e0", ground: "#c4ad8c", intensity: 1.15 },
     moon: { color: "#fff1d6", intensity: 2.0, position: [-2.2, 2.6, -1.5] as Vec3 },
     fill: { color: "#dfe9ff", intensity: 1.1, position: [-3, 2.5, 4] as Vec3 },
     lamp: { color: "#ffcf99", intensity: 4, glow: 0.5 },

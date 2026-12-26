@@ -12,6 +12,7 @@ import { About } from "../screens/About";
 import { ContactList, SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
 import { PaceFrames } from "./PaceFrames";
+import { DETAIL } from "./detail";
 import { FpsMeter } from "./FpsMeter";
 import { Scene } from "./Scene";
 
@@ -78,6 +79,9 @@ export default function RoomExperience() {
     }
     const isPhone = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     setPhone(isPhone);
+    // Desktop gets the detailed room (smoother round things, richer surfaces). ?detail=0 / ?detail=1 forces it.
+    const detailParam = query.get("detail");
+    DETAIL.on = detailParam ? detailParam === "1" : !isPhone;
     setShowFps(query.get("fps") === "1");
     setProbed(true);
     // Phones: the room holds still and is drawn only when something changes. ?calm=0 / ?calm=1 forces it.

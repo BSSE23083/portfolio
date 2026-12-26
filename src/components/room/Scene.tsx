@@ -20,6 +20,7 @@ import { Trophies } from "./Trophies";
 import { StaticMerge } from "./StaticMerge";
 import { RoomRenderer } from "./RoomRenderer";
 import { CheapMaterials } from "./CheapMaterials";
+import { DETAIL } from "./detail";
 import { reportIfMoved } from "./PaceFrames";
 
 const damp = THREE.MathUtils.damp;
@@ -50,7 +51,12 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
       {process.env.NODE_ENV === "development" && <DevStillCapture />}
 
       {/* Lighting: cool, dim fill from the window side; the lamp adds the warm pool */}
-      <ambientLight color={lights.ambient.color} intensity={lights.ambient.intensity} />
+      {DETAIL.on ? (
+        // Desktop: surfaces facing up get the room's light, surfaces facing down a warmer bounce from the floor
+        <hemisphereLight color={lights.ambient.color} groundColor={lights.ambient.ground} intensity={lights.ambient.intensity * 1.2} />
+      ) : (
+        <ambientLight color={lights.ambient.color} intensity={lights.ambient.intensity} />
+      )}
       <directionalLight color={lights.moon.color} intensity={lights.moon.intensity} position={lights.moon.position} />
       <directionalLight color={lights.fill.color} intensity={lights.fill.intensity} position={lights.fill.position} />
       <Lamp theme={theme} onPull={toggleTheme} lite={lite} />

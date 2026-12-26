@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { COLORS, DESK } from "@/config/scene.config";
-import { Box } from "./primitives";
+import { Box, useWoodGrain } from "./primitives";
+import { DETAIL } from "./detail";
 import { StaticMerge } from "./StaticMerge";
 
 const W = DESK.width;
@@ -20,6 +21,10 @@ export const RISER_TOP = T + DESK.riserHeight;
  */
 export function Desk({ children }: { children?: ReactNode }) {
   const frame = COLORS.deskFrame;
+  const grain = useWoodGrain();
+  // Desktop: the frame reads as painted metal (a soft highlight from the lamp); phones keep it matte.
+  const frameMetal = DETAIL.on ? 0.35 : 0.1;
+  const frameRough = DETAIL.on ? 0.5 : 0.75;
   const legX = W / 2 - LEG / 2;
   const legZ = D / 2 - LEG / 2;
   const midX = 0.26; // divider between the wide left bay and the shelf bay on the right
@@ -30,27 +35,27 @@ export function Desk({ children }: { children?: ReactNode }) {
       {/* The desk itself never moves: combined into a few meshes (see StaticMerge) */}
       <StaticMerge>
       {/* Top */}
-      <Box size={[W, 0.03, D]} position={[0, T - 0.015, 0]} color={COLORS.deskTop} roughness={0.6} />
+      <Box size={[W, 0.03, D]} position={[0, T - 0.015, 0]} color={COLORS.deskTop} roughness={DETAIL.on ? 0.5 : 0.6} map={grain} />
 
       {/* Legs */}
       {[-legX, midX, legX].map((x) =>
         [-legZ, legZ].map((z) => (
-          <Box key={`${x}${z}`} size={[LEG, legH, LEG]} position={[x, legH / 2, z]} color={frame} metalness={0.1} roughness={0.75} />
+          <Box key={`${x}${z}`} size={[LEG, legH, LEG]} position={[x, legH / 2, z]} color={frame} metalness={frameMetal} roughness={frameRough} />
         )),
       )}
 
       {/* Rails: under the top and near the floor */}
       {[T - 0.045, 0.1].map((y) => (
         <group key={y}>
-          <Box size={[W, LEG, LEG]} position={[0, y, -legZ]} color={frame} metalness={0.1} roughness={0.75} />
+          <Box size={[W, LEG, LEG]} position={[0, y, -legZ]} color={frame} metalness={frameMetal} roughness={frameRough} />
           {/* Front rail: full width under the top, right bay only near the floor (leaves leg room) */}
           {y > 0.2 ? (
-            <Box size={[W, LEG, LEG]} position={[0, y, legZ]} color={frame} metalness={0.1} roughness={0.75} />
+            <Box size={[W, LEG, LEG]} position={[0, y, legZ]} color={frame} metalness={frameMetal} roughness={frameRough} />
           ) : (
-            <Box size={[legX - midX, LEG, LEG]} position={[(midX + legX) / 2, y, legZ]} color={frame} metalness={0.1} roughness={0.75} />
+            <Box size={[legX - midX, LEG, LEG]} position={[(midX + legX) / 2, y, legZ]} color={frame} metalness={frameMetal} roughness={frameRough} />
           )}
           {[-legX, midX, legX].map((x) => (
-            <Box key={x} size={[LEG, LEG, D]} position={[x, y, 0]} color={frame} metalness={0.1} roughness={0.75} />
+            <Box key={x} size={[LEG, LEG, D]} position={[x, y, 0]} color={frame} metalness={frameMetal} roughness={frameRough} />
           ))}
         </group>
       ))}
@@ -59,10 +64,10 @@ export function Desk({ children }: { children?: ReactNode }) {
       <Box size={[midX + legX, 0.018, D / 2 - 0.02]} position={[(midX - legX) / 2, 0.124, -D / 4]} color={COLORS.riser} />
       <Box size={[legX - midX, 0.018, D - 0.04]} position={[(midX + legX) / 2, 0.124, 0]} color={COLORS.riser} />
       <Box size={[legX - midX, 0.018, D - 0.04]} position={[(midX + legX) / 2, 0.43, 0]} color={COLORS.riser} />
-      <Box size={[legX - midX, LEG, LEG]} position={[(midX + legX) / 2, 0.41, legZ]} color={frame} metalness={0.1} roughness={0.75} />
+      <Box size={[legX - midX, LEG, LEG]} position={[(midX + legX) / 2, 0.41, legZ]} color={frame} metalness={frameMetal} roughness={frameRough} />
 
       {/* Riser along the back of the desktop */}
-      <Box size={[W - 0.06, 0.018, DESK.riserDepth]} position={[0, RISER_TOP - 0.009, -D / 2 + DESK.riserDepth / 2]} color={COLORS.riser} roughness={0.6} />
+      <Box size={[W - 0.06, 0.018, DESK.riserDepth]} position={[0, RISER_TOP - 0.009, -D / 2 + DESK.riserDepth / 2]} color={COLORS.riser} roughness={0.6} map={grain} />
       {[-0.55, 0, 0.55].map((x) => (
         <Box key={x} size={[0.018, DESK.riserHeight - 0.018, DESK.riserDepth - 0.02]} position={[x, T + (DESK.riserHeight - 0.018) / 2, -D / 2 + DESK.riserDepth / 2]} color={COLORS.riser} />
       ))}

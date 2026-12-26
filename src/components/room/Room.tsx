@@ -1,12 +1,15 @@
 "use client";
 
 import { COLORS, LIGHTS, ROOM, RUG, type ThemeName } from "@/config/scene.config";
-import { Box } from "./primitives";
+import { Box, useWeave } from "./primitives";
 
 /** Walls, skirting boards, plain floor with a rug, ceiling and the window behind the curtains. */
 export function Room({ theme }: { theme: ThemeName }) {
   const L = ROOM.wallLength;
   const H = ROOM.height;
+
+  // Desktop: a visible weave, about one repeat every 16 cm (phones: plain color).
+  const weave = useWeave([RUG.size[0] / 0.16, RUG.size[1] / 0.16]);
 
   return (
     <group>
@@ -18,9 +21,9 @@ export function Room({ theme }: { theme: ThemeName }) {
 
       {/* Small rug under the chair */}
       <group position={RUG.position} rotation={[0, RUG.rotationY, 0]}>
-        <Box size={[RUG.size[0], 0.012, RUG.size[1]]} position={[0, 0.006, 0]} color={COLORS.rug} roughness={1} castShadow={false} />
-        <Box size={[RUG.size[0] - 0.16, 0.004, RUG.size[1] - 0.16]} position={[0, 0.0135, 0]} color={COLORS.rugBorder} roughness={1} castShadow={false} />
-        <Box size={[RUG.size[0] - 0.22, 0.004, RUG.size[1] - 0.22]} position={[0, 0.015, 0]} color={COLORS.rug} roughness={1} castShadow={false} />
+        <Box size={[RUG.size[0], 0.012, RUG.size[1]]} position={[0, 0.006, 0]} color={COLORS.rug} roughness={1} castShadow={false} map={weave} />
+        <Box size={[RUG.size[0] - 0.16, 0.004, RUG.size[1] - 0.16]} position={[0, 0.0135, 0]} color={COLORS.rugBorder} roughness={1} castShadow={false} map={weave} />
+        <Box size={[RUG.size[0] - 0.22, 0.004, RUG.size[1] - 0.22]} position={[0, 0.015, 0]} color={COLORS.rug} roughness={1} castShadow={false} map={weave} />
       </group>
 
       {/* Window wall (left on screen) and right wall */}

@@ -5,6 +5,7 @@ import { useFrame, type ThreeElements } from "@react-three/fiber";
 import * as THREE from "three";
 import { COLORS } from "@/config/scene.config";
 import { Box, Cyl, useCanvasTexture } from "./primitives";
+import { DETAIL } from "./detail";
 import { StaticMerge } from "./StaticMerge";
 import { useRoom } from "../store";
 import { reportIfMoved } from "./PaceFrames";
@@ -24,12 +25,12 @@ export function Laptop(props: GroupProps) {
   });
   return (
     <group {...props}>
-      <Box size={[0.33, 0.014, 0.225]} position={[0, 0.007, 0]} color={COLORS.laptop} metalness={0.1} roughness={0.7} />
+      <Box size={[0.33, 0.014, 0.225]} position={[0, 0.007, 0]} color={COLORS.laptop} metalness={DETAIL.on ? 0.45 : 0.1} roughness={DETAIL.on ? 0.38 : 0.7} />
       <Box size={[0.29, 0.002, 0.11]} position={[0, 0.0145, -0.03]} color="#25262c" castShadow={false} />
       <Box size={[0.1, 0.002, 0.06]} position={[0, 0.0145, 0.07]} color="#7d8088" castShadow={false} />
       {/* Lid, hinged at the back edge and leaning away from the typist */}
       <group position={[0, 0.014, -0.11]} rotation={[-0.32, 0, 0]}>
-        <Box size={[0.33, 0.215, 0.008]} position={[0, 0.1075, 0]} color={COLORS.laptop} metalness={0.1} roughness={0.7} />
+        <Box size={[0.33, 0.215, 0.008]} position={[0, 0.1075, 0]} color={COLORS.laptop} metalness={DETAIL.on ? 0.45 : 0.1} roughness={DETAIL.on ? 0.38 : 0.7} />
         <mesh position={[0, 0.108, 0.0045]}>
           <planeGeometry args={[0.31, 0.195]} />
           <meshBasicMaterial map={screen} />

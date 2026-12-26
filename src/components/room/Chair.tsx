@@ -2,6 +2,7 @@
 
 import { COLORS } from "@/config/scene.config";
 import { Box, Cyl } from "./primitives";
+import { DETAIL } from "./detail";
 import { StaticMerge } from "./StaticMerge";
 
 /**
@@ -25,8 +26,8 @@ export function Chair() {
           <group key={i} rotation={[0, a, 0]}>
             <Box size={[0.3, 0.028, 0.045]} position={[0.16, 0.075, 0]} rotation={[0, 0, -0.08]} color={c} metalness={0.3} />
             <mesh position={[0.3, 0.032, 0]} castShadow>
-              <icosahedronGeometry args={[0.032, 0]} />
-              <meshStandardMaterial color="#111114" flatShading />
+              <icosahedronGeometry args={[0.032, DETAIL.on ? 2 : 0]} />
+              <meshStandardMaterial color="#111114" flatShading={!DETAIL.on} roughness={DETAIL.on ? 0.45 : 1} />
             </mesh>
           </group>
         );

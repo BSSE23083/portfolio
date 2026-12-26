@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { COLORS, CURTAINS } from "@/config/scene.config";
 import { Cyl } from "./primitives";
+import { DETAIL } from "./detail";
 
 const Z = 0.1; // distance of the curtains from the wall
 const BOTTOM = 0.02;
@@ -24,8 +25,8 @@ export function Curtains() {
       />
       {[rodFrom, rodTo].map((x) => (
         <mesh key={x} position={[x, rodY, Z]} castShadow>
-          <icosahedronGeometry args={[0.04, 1]} />
-          <meshStandardMaterial color={COLORS.rod} flatShading metalness={0.4} roughness={0.6} />
+          <icosahedronGeometry args={[0.04, DETAIL.on ? 3 : 1]} />
+          <meshStandardMaterial color={COLORS.rod} flatShading={!DETAIL.on} metalness={0.4} roughness={DETAIL.on ? 0.4 : 0.6} />
         </mesh>
       ))}
       {/* Wall brackets */}
