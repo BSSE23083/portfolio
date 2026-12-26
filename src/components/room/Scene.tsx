@@ -253,24 +253,28 @@ function DevStillCapture() {
 /** Chair + character. When selected, the chair swivels toward the camera and he waves. */
 function SeatedAbdul() {
   const waving = useFocused("character");
-  // In front of the monitor the camera ends up where he sits. He stays as he is (no turning: Abdul saw that as a
-  // bug) and is simply hidden while the camera is that close to him.
-  const atMonitor = useRoom((s) => s.focus === "monitor" || s.focus === "laptop");
+  // In front of the monitor or laptop the camera would be where his head is: he swivels away from the desk.
+  const away = useRoom((s) => s.focus === "monitor" || s.focus === "laptop");
+  const turned = waving || away;
   const group = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
   const lastSeat = useRef<number[]>([]);
-  const head = useRef(new THREE.Vector3());
+  const screenAt = useRef(new THREE.Vector3());
 
-  useFrame(({ camera }, dt) => {
+  useFrame(({ camera, scene }, dt) => {
     // A soft warm light on his face fades in while he waves (otherwise he is a silhouette against the lamp).
     if (faceLight.current) faceLight.current.intensity = damp(faceLight.current.intensity, waving ? 1.6 : 0, 3, dt);
     if (!group.current) return;
     const g = group.current;
-    g.rotation.y = damp(g.rotation.y, waving ? SEAT.waveRotationY : SEAT.rotationY, 3.2, dt);
-    g.position.z = damp(g.position.z, SEAT.position[2] + (waving ? SEAT.waveSlideBack : 0), 3.2, dt);
-    // Hidden only once the camera is about to pass into him (near his head), so he never vanishes in plain view.
+    g.rotation.y = damp(g.rotation.y, turned ? SEAT.waveRotationY : SEAT.rotationY, 3.2, dt);
+    g.position.z = damp(g.position.z, SEAT.position[2] + (turned ? SEAT.waveSlideBack : 0), 3.2, dt);
+    // Upright views (phones) need the camera far back to fit the wide monitor or laptop, and he would stand between
+    // the camera and the screen: he is hidden once the camera is in front of him on its way in.
     let hidden = false;
-    if (atMonitor) hidden = camera.position.distanceTo(g.localToWorld(head.current.set(0, 1.15, -0.12))) < 0.75;
+    if (away) {
+      const screen = scene.getObjectByName(useRoom.getState().focus === "laptop" ? "screen-laptop" : "screen-monitor");
+      if (screen) hidden = camera.position.z > g.position.z - 0.35 && camera.position.distanceTo(screen.getWorldPosition(screenAt.current)) < 1.7;
+    }
     if (g.visible === hidden) {
       g.visible = !hidden;
       somethingMoved(); // his shadow comes or goes
