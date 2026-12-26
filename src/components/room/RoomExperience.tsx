@@ -4,12 +4,13 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { CAMERA, flight } from "@/config/scene.config";
-import { OBJECTS, TOUR, type ObjectId } from "@/config/objects";
+import { DEVICE_FILL, DEVICE_SCREENS, OBJECTS, TOUR, type ObjectId } from "@/config/objects";
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
 import { createWheelSteps } from "../wheelSteps";
 import { About } from "../screens/About";
-import { ContactList, SCREENS } from "../screens/Screens";
+import { PhoneContact } from "../screens/Contact";
+import { SCREENS } from "../screens/Screens";
 import { Window } from "../screens/Window";
 import { PaceFrames } from "./PaceFrames";
 import { DETAIL, FX } from "./detail";
@@ -25,7 +26,8 @@ const MENU: ObjectId[] = TOUR; // same order as the scroll tour
 
 /**
  * The home page: only the 3D room.
- *  - Click an object (or a navbar button): the camera flies to it, waits a second, then its screen grows out of it.
+ *  - Click an object (or a navbar button): the camera flies to it and its section appears as soon as it arrives (no
+ *    opening animation). The monitor, laptop and phone show their section on their own screen, seen square on.
  *  - Scroll: steps the camera through the tour (monitor, VR headset, sketchbook, camera) without opening screens.
  */
 /** Was the visitor's last input a key press (true) or a pointer (mouse, touch, pen)? */
@@ -54,6 +56,7 @@ export default function RoomExperience() {
   const [page, setPage] = useState(0); // which page of a multi-page screen (the books) is showing
   const [showFps, setShowFps] = useState(false); // ?fps=1: a small speed readout (for testing on a phone)
   const [visit, setVisit] = useState(0); // goes up with every visit, so a section always opens fresh (top of the page)
+  const [wide, setWide] = useState(true); // wide enough to read a page on the monitor's or laptop's screen
   const screenOpenRef = useRef(false);
   const sheet = useRef<HTMLDivElement>(null);
   const showTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -83,10 +86,10 @@ export default function RoomExperience() {
     // Desktop gets the detailed room (smoother round things, richer surfaces). ?detail=0 / ?detail=1 forces it.
     const detailParam = query.get("detail");
     DETAIL.on = detailParam ? detailParam === "1" : !isPhone;
-    // Desktop effects (noise, key and screen lights, glass, bloom, color grade). ?fx=0 turns them off.
+    // Desktop effects (noise, key and screen lights, bloom, color grade). ?fx=0 turns them off.
     FX.on = DETAIL.on && query.get("fx") !== "0";
     const fxOff = (query.get("fxoff") ?? "").split(",");
-    (["noise", "grade", "lights", "glass", "bloom"] as const).forEach((part) => (FX[part] = FX.on && !fxOff.includes(part)));
+    (["noise", "grade", "lights", "bloom"] as const).forEach((part) => (FX[part] = FX.on && !fxOff.includes(part)));
     if (FX.on) installDesktopShading();
     setShowFps(query.get("fps") === "1");
     setProbed(true);
@@ -99,6 +102,13 @@ export default function RoomExperience() {
     if (param) setLite(param === "low");
     else setLite(window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768);
   }, [setCalm]);
+
+  useEffect(() => {
+    const measure = () => setWide(window.innerWidth >= 768);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -138,14 +148,12 @@ export default function RoomExperience() {
     setVisit((v) => v + 1);
   }, []);
 
-  // After a click: the camera flies in and the object's screen opens (after CAMERA.screenDelay).
+  // After a click: the camera flies in and the object's section appears the moment it arrives (no opening animation).
   useEffect(() => {
     setScreenOpen(false);
     if (!focus) return;
     setTouched(true);
-    // Phones: the section opens once the camera has arrived, so the window and the flight never compete for the
-    // phone at the same time. Wide screens open it during the flight, as before.
-    const delay = useRoom.getState().calm ? flight(true).duration + 0.05 : CAMERA.screenDelay;
+    const delay = flight(useRoom.getState().calm).duration + 0.05;
     const opensAt = performance.now() + delay * 1000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const prepare = () => {
@@ -182,8 +190,13 @@ export default function RoomExperience() {
     }
   }, [screenOpen]);
 
+  // A section shown on a device's own screen (monitor, laptop, phone), seen square on. Narrow screens show the monitor
+  // and laptop pages as a normal full window instead (the monitor's screen would be too small to read there).
+  const device = shown ? OBJECTS[shown].device : undefined;
+  const onDevice = device === "phone" || (device !== undefined && wide);
+
   // Once a screen fully covers the room, stop drawing the 3D scene behind it (keeps scrolling smooth).
-  const covers = screenOpen && shown !== "character" && shown !== "phone";
+  const covers = screenOpen && shown !== "character" && !onDevice;
   useEffect(() => {
     if (!covers) {
       setPaused(false);
@@ -279,7 +292,6 @@ export default function RoomExperience() {
   const shownScreen = shownInfo?.screen ? SCREENS[shownInfo.screen] : null;
   const shownPage = shownScreen ? shownScreen.pages[Math.min(page, shownScreen.pages.length - 1)] : null;
   const isAbout = shown === "character";
-  const isContact = shown === "phone";
   const touring = focus !== null && focusSource === "scroll";
   const frameless = Boolean(shownScreen?.frameless);
   // Between the click and the screen opening: outlines grow out of the object and the cursor is the wrist watch.
@@ -350,14 +362,22 @@ export default function RoomExperience() {
         </div>
       </div>
 
-      {/* Loading: logo fading in and out */}
+      {/* Loading: a small retro window with a row of blocks running through it */}
       <div
         aria-hidden={ready}
         className={`pointer-events-none absolute inset-0 z-50 grid place-items-center bg-[var(--night)] transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}
       >
-        {/* The pulse stops once loaded: an endless animation on a hidden full-screen layer still costs phones work */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-cream.png" alt="Loading" className={`h-28 w-auto ${ready ? "" : "loader-logo"}`} />
+        {/* The blocks stop once loaded: an endless animation on a hidden full-screen layer still costs phones work */}
+        <div className={`loader ${ready ? "" : "is-running"}`} role="status" inert>
+          <Window file="loading.exe">
+            <p className="loader-text">setting up the desk</p>
+            <div aria-hidden className="loader-bar">
+              {Array.from({ length: 10 }, (_, i) => (
+                <i key={i} style={{ "--i": i } as React.CSSProperties} />
+              ))}
+            </div>
+          </Window>
+        </div>
       </div>
 
       {/* First-load hint */}
@@ -381,33 +401,46 @@ export default function RoomExperience() {
           (This layer sits under the windows; Escape does the same from the keyboard.) */}
       {screenOpen && <div aria-hidden className="absolute inset-0 z-[15]" onClick={close} />}
 
-      {/* Outlines that grow from the object to the full screen, like opening an icon on the first Macintosh */}
-      {flying && (
-        <div key={focus} aria-hidden className="zoom-rects">
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
-
       {/* About: his windows beside him, one per scroll */}
       <About open={screenOpen && isAbout} onClose={close} />
 
-      {/* Contact: a small card beside the phone */}
-      <div className={`pop absolute inset-x-4 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] z-20 md:inset-x-auto md:bottom-12 md:right-[8vw] md:w-[26rem] ${screenOpen && isContact ? "is-open" : ""}`}>
-        <Window file="contact.exe" onClose={close}>
-          <h2 className="h-screen-title mb-4">Contact</h2>
-          <ContactList />
-        </Window>
-      </div>
-
-      {/* Every other screen grows out of the object */}
+      {/* Monitor, laptop, phone: the section sits exactly on the device's screen (the camera looks at it square on) */}
       <div
-        ref={sheet}
-        className={`sheet ${frameless ? "is-full" : ""} ${screenOpen && !isContact && !isAbout ? "is-open" : ""}`}
+        className={`device-layer ${screenOpen && onDevice ? "is-open" : ""}`}
         role="dialog"
         aria-label={shownInfo?.section}
-        aria-hidden={!screenOpen}
+        aria-hidden={!(screenOpen && onDevice)}
+        inert={!(screenOpen && onDevice)}
+      >
+        {onDevice && device && (
+          <div
+            className={`device-screen is-${device}`}
+            style={{ "--ratio": DEVICE_SCREENS[device].width / DEVICE_SCREENS[device].height, "--fill": DEVICE_FILL } as React.CSSProperties}
+          >
+            {device === "phone" ? (
+              <PhoneContact key={visit} onClose={close} />
+            ) : (
+              <Window key={visit} file={shownInfo?.file ?? ""} onClose={close} flush tone={shownPage?.tone}>
+                {shownPage?.render()}
+              </Window>
+            )}
+          </div>
+        )}
+        {/* (The phone's screen has its own "desk" link) */}
+        {onDevice && device !== "phone" && (
+          <button onClick={close} className="float-button float-back device-back">
+            ← desk
+          </button>
+        )}
+      </div>
+
+      {/* Every other screen: appears full size when the camera arrives */}
+      <div
+        ref={sheet}
+        className={`sheet ${frameless ? "is-full" : ""} ${screenOpen && !onDevice && !isAbout ? "is-open" : ""}`}
+        role="dialog"
+        aria-label={shownInfo?.section}
+        aria-hidden={!(screenOpen && !onDevice && !isAbout)}
         // The empty margin beside a cream window belongs to this layer: a click there counts as "outside".
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
@@ -434,7 +467,7 @@ export default function RoomExperience() {
           </>
         ) : (
           <Window key={visit} file={shownInfo?.file ?? ""} onClose={close} flush tone={shownPage?.tone}>
-            {shownPage && !isContact && shownPage.render()}
+            {shownPage && !onDevice && shownPage.render()}
           </Window>
         )}
       </div>

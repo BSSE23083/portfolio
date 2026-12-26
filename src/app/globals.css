@@ -134,65 +134,64 @@ body {
   }
 }
 
-/* A screen opens by growing out of the object the camera has flown to (which is then in the middle of the view),
-   and closes by shrinking back into it. Only transform and opacity move, so it stays smooth over the 3D room. */
+/* A screen appears as soon as the camera arrives: no opening animation, only a very short fade so it does not flash. */
 .sheet {
   position: absolute;
   inset: 2.5rem 1rem 0; /* the navbar hides while a screen is open */
   z-index: 20;
-  transform: scale(0.16);
   opacity: 0;
   visibility: hidden;
-  border-radius: 40px;
-  will-change: transform, opacity;
-  transition: transform 0.42s var(--ease-in), opacity 0.2s linear 0.2s, border-radius 0.42s linear, visibility 0s 0.42s;
+  transition: opacity 0.15s linear, visibility 0s 0.15s;
   pointer-events: none;
 }
 .sheet.is-open {
-  transform: none;
   opacity: 1;
   visibility: visible;
+  transition: opacity 0.15s linear;
+  pointer-events: auto;
+}
+
+/* Monitor, laptop, phone: the section sits exactly where the device's screen is. The camera stops square in front of
+   the screen so it fills --fill of the view (DEVICE_FILL in objects.ts), centered: this box matches it. */
+.device-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  pointer-events: none; /* outside the screen, a click reaches the layer that closes it */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s linear, visibility 0s 0.15s;
+}
+.device-layer.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.15s linear;
+}
+.device-screen {
+  width: min(calc(var(--fill) * 100cqw), calc(var(--fill) * 100cqh * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+  background: #0b0b0b;
+  pointer-events: auto;
+}
+.device-screen > .window {
+  height: 100%;
+  border: 0;
   border-radius: 0;
-  transition: transform 0.7s var(--ease-out), opacity 0.16s linear, border-radius 0.7s var(--ease-out);
+  box-shadow: none;
+}
+/* iPhone 14 screen corners: about 13% of its width */
+.device-screen.is-phone {
+  border-radius: 13% / 6%;
+}
+.device-back {
   pointer-events: auto;
 }
 .sheet.is-full {
   overflow: hidden;
-}
-
-/* Outlines that lead the eye from the object to its screen */
-.zoom-rects {
-  position: absolute;
-  inset: 0;
-  z-index: 14;
-  pointer-events: none;
-}
-.zoom-rects i {
-  position: absolute;
-  inset: 0;
-  border: 3px solid var(--cream);
-  border-radius: 28px;
-  opacity: 0;
-  animation: zoom-rect 0.75s var(--ease-out) 0.5s both;
-}
-.zoom-rects i:nth-child(2) {
-  animation-delay: 0.6s;
-}
-.zoom-rects i:nth-child(3) {
-  animation-delay: 0.7s;
-}
-@keyframes zoom-rect {
-  0% {
-    transform: scale(0.06);
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.75;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0;
-  }
 }
 
 /* Switching pages inside a dark screen */
@@ -268,20 +267,17 @@ body {
   border: 1px solid #333;
 }
 
-/* Smaller windows that spring open one after another (about windows, contact card). --order sets the turn. */
+/* Small pieces of the About screen (speech bubble, window dots): they appear with the screen, no opening animation. */
 .pop {
   opacity: 0;
   visibility: hidden;
-  transform: scale(0.4);
-  transition: transform 0.3s var(--ease-in), opacity 0.2s linear, visibility 0s 0.3s;
+  transition: opacity 0.15s linear, visibility 0s 0.15s;
   pointer-events: none;
 }
 .pop.is-open {
   opacity: 1;
   visibility: visible;
-  transform: none;
-  transition: transform 0.6s var(--ease-spring), opacity 0.2s linear;
-  transition-delay: calc(var(--order, 0) * 70ms);
+  transition: opacity 0.15s linear;
   pointer-events: auto;
 }
 
@@ -536,17 +532,42 @@ body {
   }
 }
 
-/* Loading: the logo fades in and out. */
-.loader-logo {
-  animation: logo-fade 1.6s ease-in-out infinite;
+/* Loading: a small retro window with ten blocks; a run of lit blocks travels through them. */
+.loader {
+  width: min(18rem, 80vw);
 }
-@keyframes logo-fade {
-  0%,
-  100% {
-    opacity: 0.12;
-  }
-  50% {
+.loader .window-body {
+  padding: 1.1rem 1.25rem 1.3rem;
+}
+.loader-text {
+  font-size: var(--fs-small);
+  margin-bottom: 0.7rem;
+}
+.loader-bar {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border: 2px solid #111;
+  border-radius: 6px;
+  background: var(--cream-light);
+}
+.loader-bar i {
+  height: 0.8rem;
+  border-radius: 2px;
+  background: var(--red);
+  opacity: 0.12;
+}
+.loader.is-running .loader-bar i {
+  animation: loader-block 1.5s steps(1, end) infinite;
+  animation-delay: calc(var(--i) * 0.1s);
+}
+@keyframes loader-block {
+  0% {
     opacity: 1;
+  }
+  40% {
+    opacity: 0.12;
   }
 }
 
@@ -831,6 +852,12 @@ body {
   visibility: hidden;
   transition: transform 0.45s var(--ease-in), opacity 0.2s linear 0.25s, visibility 0s 0.45s;
 }
+/* the first window before the screen opens: hidden, and it appears without moving */
+.deck-card.is-off {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
 /* already read: stacked behind, title bars showing. --back is 1 for the last one read, 2 for the one before */
 .deck-card.is-past {
   transform: translateY(calc(var(--back) * -2.1rem)) scale(calc(1 - var(--back) * 0.05));
@@ -861,7 +888,7 @@ body {
   margin-block: auto; /* centered when there is room, scrolls when there is not */
 }
 /* the contents follow just after their window */
-.deck-card.is-now .deck-content > * {
+.deck-card.is-now:not(:first-child) .deck-content > * {
   animation: content-in 0.6s var(--ease-out) calc(0.18s + var(--n, 0) * 80ms) both;
 }
 .deck-content > :nth-child(2) {
@@ -1094,74 +1121,287 @@ body {
   }
 }
 
-.contact-list li {
-  border-top: 2px solid var(--navy);
+/* Contact rows (About): an icon in a cream tile with the navbar's outline and red under-shadow */
+.contact-card {
+  display: grid;
+  gap: 0.8rem;
 }
-.contact-list a {
-  display: block;
-  padding: 1rem 0;
-  transition: padding 0.25s var(--ease-out), color 0.15s linear;
+.contact-card a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border: 2px solid #111;
+  border-radius: 14px;
+  background: var(--cream-light);
+  box-shadow: 0 3px 0 var(--navy-dark), 0 3px 0 1.5px #111;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.contact-list a:hover {
-  padding-left: 0.75rem;
-  color: var(--red-dark);
+.contact-card a:hover {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--navy-dark), 0 1px 0 1.5px #111;
 }
-.contact-list span {
-  display: block;
+.contact-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 10px;
+  background: var(--red);
+  color: var(--cream-light);
+}
+.contact-text {
+  display: grid;
+  min-width: 0;
+}
+.contact-text span {
   font-size: var(--fs-small);
+  opacity: 0.7;
 }
-.contact-list strong {
-  font-size: clamp(0.95rem, 1.5vw, 1.35rem);
+.contact-text strong {
+  font-size: clamp(0.95rem, 1.4vw, 1.2rem);
   overflow-wrap: anywhere;
 }
+.contact-arrow {
+  margin-left: auto;
+  font-size: 1.2rem;
+  transition: transform 0.15s ease;
+}
+.contact-card a:hover .contact-arrow {
+  transform: translateX(4px);
+}
 
-.jobs-now {
+/* Experience: one stack, newest first; current roles have a red "present" chip */
+.jobs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.9rem;
-  margin-bottom: 1rem;
+  gap: 0.75rem;
 }
-.jobs-now li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 1.1rem 1.2rem 1rem;
-  border: 2px solid #111;
+.jobs li {
+  padding: 0.95rem 1.1rem;
+  border: 2px solid rgba(43, 64, 102, 0.3);
   border-radius: 12px;
-  background: var(--navy);
-  color: var(--cream-light);
-  font-size: 0.95rem;
-  line-height: 1.45;
+  line-height: 1.4;
 }
-.jobs-now li:first-child {
-  background: var(--red-dark);
+.jobs li.is-current {
+  border-color: #111;
+  background: var(--cream-light);
+  box-shadow: 0 3px 0 var(--navy-dark), 0 3px 0 1.5px #111;
 }
-.jobs-now strong {
+.jobs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.7rem;
+}
+.jobs-head strong {
   font-family: var(--font-heading);
   font-weight: 400;
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   line-height: 1.2;
   word-spacing: 0.25em;
 }
-.jobs-now .jobs-dates {
-  margin-top: auto;
-  padding-top: 0.4rem;
+.jobs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.6rem 0.12rem;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--cream-light);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+.jobs-chip::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--cream-light);
+}
+.jobs-place {
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+}
+.jobs-detail {
+  margin-top: 0.2rem;
+  font-size: 0.9rem;
+  opacity: 0.8;
 }
 .jobs-dates {
+  margin-top: 0.35rem;
   font-size: var(--fs-small);
+  opacity: 0.7;
 }
-.jobs-past {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 0.9rem;
-}
-.jobs-past li {
+
+/* ---------- The phone's screen (Contact), like an iPhone 14 ---------- */
+.iphone {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 0.5rem 0;
-  border-top: 2px solid rgba(43, 64, 102, 0.25);
-  font-size: 0.95rem;
+  height: 100%;
+  container-type: inline-size;
+  background: linear-gradient(170deg, #22355a 0%, #182641 55%, #0f1729 100%);
+  color: var(--cream-light);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.iphone-notch {
+  position: absolute;
+  left: 29%;
+  top: 0;
+  width: 42%;
+  height: 4.3%;
+  z-index: 3;
+  background: #000;
+  border-radius: 0 0 6cqw 6cqw;
+}
+.iphone-status {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  height: 5.2%;
+  padding: 0 7cqw 0 9cqw;
+  font-size: 4cqw;
+  font-weight: 600;
+}
+.iphone-status-icons {
+  display: flex;
+  gap: 1.4cqw;
+  align-items: center;
+}
+.iphone-status-icons svg {
+  width: auto;
+  height: 3.2cqw;
+}
+.iphone-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 3cqw 6cqw 10cqw;
+  text-align: center;
+}
+.iphone-body::-webkit-scrollbar {
+  display: none;
+}
+.iphone-back {
+  display: block;
+  margin-bottom: 4cqw;
+  font-size: 4.2cqw;
+  color: #f2a184;
+  text-align: left;
+}
+.iphone-avatar {
+  display: grid;
+  place-items: center;
+  width: 30cqw;
+  height: 30cqw;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--red);
+  border: 0.8cqw solid rgba(244, 233, 207, 0.9);
+}
+.iphone-avatar img {
+  width: 58%;
+  height: auto;
+}
+.iphone-name {
+  margin-top: 4cqw;
+  font-family: var(--font-heading);
+  font-size: 8cqw;
+  line-height: 1.1;
+  word-spacing: 0.3em;
+}
+.iphone-role {
+  margin: 2cqw auto 0;
+  max-width: 82%;
+  font-size: 3.6cqw;
   line-height: 1.4;
+  opacity: 0.75;
+}
+.iphone-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5cqw;
+  margin-top: 7cqw;
+}
+.iphone-actions a {
+  display: grid;
+  justify-items: center;
+  gap: 1.5cqw;
+  padding: 3cqw 0 2.5cqw;
+  border-radius: 4cqw;
+  background: rgba(244, 233, 207, 0.1);
+  font-size: 3.3cqw;
+  transition: background 0.15s linear;
+}
+.iphone-actions a:hover {
+  background: rgba(244, 233, 207, 0.2);
+}
+.iphone-action-icon {
+  display: grid;
+  place-items: center;
+  width: 9cqw;
+  height: 9cqw;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--red-dark);
+}
+.iphone-action-icon svg {
+  width: 55%;
+  height: 55%;
+}
+.iphone-rows {
+  margin-top: 6cqw;
+  border-radius: 4cqw;
+  background: rgba(244, 233, 207, 0.08);
+  text-align: left;
+}
+.iphone-rows li + li {
+  border-top: 1px solid rgba(244, 233, 207, 0.12);
+}
+.iphone-rows a {
+  display: flex;
+  align-items: center;
+  gap: 3.5cqw;
+  padding: 3.4cqw 4cqw;
+}
+.iphone-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 8cqw;
+  height: 8cqw;
+  border-radius: 2.2cqw;
+  background: var(--red);
+}
+.iphone-row-icon svg {
+  width: 58%;
+  height: 58%;
+}
+.iphone-row-text {
+  display: grid;
+  min-width: 0;
+}
+.iphone-row-text span {
+  font-size: 3cqw;
+  opacity: 0.65;
+}
+.iphone-row-text strong {
+  font-size: 3.9cqw;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.iphone-home {
+  position: absolute;
+  left: 50%;
+  bottom: 1.6%;
+  width: 36%;
+  height: 0.55%;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: rgba(244, 233, 207, 0.85);
 }
 
 /* ---------- Old Macintosh cursors (drawn by scripts/make-cursors.py) ---------- */
@@ -1242,10 +1482,6 @@ body {
   }
   .ring-title {
     top: 4.6rem;
-  }
-  .jobs-now,
-  .jobs-past {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -1329,9 +1565,6 @@ body {
   .deck-card {
     transform: none;
     transition: opacity 0.2s linear;
-  }
-  .zoom-rects {
-    display: none;
   }
   .deck-card.is-now .deck-content > *,
   .ring-large img,

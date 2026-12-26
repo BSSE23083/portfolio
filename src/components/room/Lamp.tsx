@@ -8,7 +8,7 @@ import { Cyl, useCanvasTexture } from "./primitives";
 import { DETAIL, FX, sides } from "./detail";
 import { Interactive } from "./Interactive";
 import { somethingMoved } from "./PaceFrames";
-import { bloomSource } from "./RoomRenderer";
+import { bloomBlocker, bloomSource } from "./RoomRenderer";
 
 /**
  * Pendant lamp hanging from the ceiling. Its warm light pooled on the desk is the focus of the scene.
@@ -28,11 +28,13 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
     return o;
   }, [x, z]);
 
+  // The glow under the shade: light only spills out of the opening, so the picture is a soft fan that is brightest at
+  // its top edge (the rim) and has nothing above it (no glow on or around the shade itself).
   const glow = useCanvasTexture(128, 128, (ctx, w) => {
-    const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.2, "rgba(255,255,255,0.55)");
-    g.addColorStop(0.5, "rgba(255,255,255,0.14)");
+    const g = ctx.createRadialGradient(w / 2, 0, 0, w / 2, 0, w * 0.75);
+    g.addColorStop(0, "rgba(255,255,255,0.9)");
+    g.addColorStop(0.25, "rgba(255,255,255,0.4)");
+    g.addColorStop(0.6, "rgba(255,255,255,0.08)");
     g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, w);
@@ -57,8 +59,8 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
       <Cyl radius={0.05} height={0.02} color={COLORS.lampShade} position={[0, 0.07 + cordLength - 0.01, 0]} castShadow={false} />
 
       {/* Shade: dark outside, warm inside */}
-      <Cyl radius={0.03} height={0.05} color={COLORS.lampShade} position={[0, 0.065, 0]} castShadow={false} />
-      <mesh position={[0, -0.03, 0]}>
+      <Cyl ref={bloomBlocker} radius={0.03} height={0.05} color={COLORS.lampShade} position={[0, 0.065, 0]} castShadow={false} />
+      <mesh position={[0, -0.03, 0]} ref={bloomBlocker}>
         <cylinderGeometry args={[0.05, 0.2, 0.15, sides(12), 1, true]} />
         <meshStandardMaterial color={COLORS.lampShade} flatShading={!DETAIL.on} roughness={DETAIL.on ? 0.35 : 0.5} metalness={DETAIL.on ? 0.3 : 0.1} />
       </mesh>
@@ -74,8 +76,8 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
         <meshBasicMaterial color={new THREE.Color(light.color).multiplyScalar((theme === "dark" ? 2.4 : 1.2) * (FX.on ? 25 : 1))} />
       </mesh>
 
-      {/* Its glow: a soft round picture that always faces the camera */}
-      <sprite position={[0, -0.07, 0]} scale={0.62}>
+      {/* Its glow: a soft fan below the shade's opening that always faces the camera (its top edge sits at the rim) */}
+      <sprite position={[0, -0.105 - 0.2, 0]} scale={0.4}>
         <spriteMaterial map={glow} color={light.color} opacity={LIGHTS[theme].bloom} blending={THREE.AdditiveBlending} transparent depthWrite={false} />
       </sprite>
 

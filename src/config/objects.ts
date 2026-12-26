@@ -5,10 +5,22 @@
 
 type Vec3 = [number, number, number];
 
-export type ObjectId = "monitor" | "vr" | "sketchbook" | "camera" | "books" | "phone" | "character" | "lamp";
+export type ObjectId = "monitor" | "laptop" | "vr" | "sketchbook" | "camera" | "books" | "phone" | "character" | "lamp";
 
 /** The pop-up screens. "about" and "contact" have their own layouts. */
 export type ScreenId = "work" | "games" | "art" | "genai" | "brand" | "about" | "contact";
+
+export type DeviceName = "monitor" | "laptop" | "phone";
+
+/** Width / height of each device's screen (the section is shown at exactly this shape). */
+export const DEVICE_SCREENS: Record<DeviceName, { width: number; height: number }> = {
+  monitor: { width: 0.555, height: 0.312 },
+  laptop: { width: 0.302, height: 0.19 },
+  phone: { width: 0.0646, height: 0.1398 }, // iPhone 14: 6.1 inch screen, upright
+};
+
+/** Share of the view the screen fills when the camera is in front of it (the rest shows the device and the room). */
+export const DEVICE_FILL = 0.88;
 
 export type RoomObject = {
   /** Name shown on hover. */
@@ -19,6 +31,11 @@ export type RoomObject = {
   screen?: ScreenId;
   /** Title in the pop-up window's title bar. */
   file?: string;
+  /**
+   * A device with a screen (monitor, laptop, phone): the camera stops straight in front of that screen, and the
+   * section shows inside it, as if it were on the device. The value names the screen mesh (`screen-<name>`).
+   */
+  device?: DeviceName;
   /** Camera position and look-at point when zoomed in (world space, meters). */
   camera?: {
     position: Vec3;
@@ -34,7 +51,16 @@ export const OBJECTS: Record<ObjectId, RoomObject> = {
     section: "User Interface",
     screen: "work",
     file: "work.exe",
+    device: "monitor",
     camera: { position: [-1.05, 1.36, 1.02], target: [-0.73, 1.15, 0.27] },
+  },
+  laptop: {
+    label: "Laptop",
+    section: "User Interface",
+    screen: "work",
+    file: "work.exe",
+    device: "laptop",
+    camera: { position: [-0.6, 1.2, 0.95], target: [-0.66, 0.88, 0.35] },
   },
   vr: {
     label: "VR headset",
@@ -69,6 +95,7 @@ export const OBJECTS: Record<ObjectId, RoomObject> = {
     section: "Contact",
     screen: "contact",
     file: "contact.exe",
+    device: "phone",
     camera: { position: [-1.34, 1.14, 0.9], target: [-1.18, 0.76, 0.45] },
   },
   character: {

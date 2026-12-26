@@ -5,13 +5,14 @@ import { useFrame, useThree } from "@react-three/fiber";
 import gsap from "gsap";
 import * as THREE from "three";
 import { CAMERA, LIGHTS, SEAT, flight } from "@/config/scene.config";
-import { OBJECTS } from "@/config/objects";
+import { DEVICE_FILL, DEVICE_SCREENS, OBJECTS, type DeviceName, type ObjectId } from "@/config/objects";
 import { useRoom } from "../store";
 import { Room } from "./Room";
 import { Curtains } from "./Curtains";
 import { Desk, DESK_TOP, RISER_TOP } from "./Desk";
 import { Monitor } from "./Monitor";
-import { Books, DSLRCamera, Holder, Laptop, Phone, Sketchbook, Speaker, VRHeadset, WaterGlass } from "./DeskObjects";
+import { Holder, Sketchbook, Speaker, VRHeadset } from "./DeskObjects";
+import { Books, DSLRCamera, Laptop, Phone } from "./Devices";
 import { Chair } from "./Chair";
 import { Character } from "./Character";
 import { Lamp } from "./Lamp";
@@ -78,8 +79,11 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
           <Speaker position={[0.262, RISER_TOP, -0.2]} rotation={[0, -0.15, 0]} />
           <Holder kind="brushes" position={[0.35, RISER_TOP, -0.2]} />
           <Holder kind="pencils" position={[0.385, RISER_TOP, -0.125]} scale={0.55} />
-          <Laptop position={[0.04, DESK_TOP, 0.13]} />
         </StaticMerge>
+        {/* His hands rest on it, so it never hops */}
+        <Interactive id="laptop" labelY={0.3} bounce={0} position={[0.04, DESK_TOP, 0.13]}>
+          <Laptop />
+        </Interactive>
         <Interactive id="monitor" labelY={0.56} position={[-0.07, RISER_TOP, -0.2]} rotation={[0, 0.1, 0]}>
           <Monitor />
         </Interactive>
@@ -88,7 +92,8 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
         </Interactive>
 
         {/* On the desktop */}
-        <Interactive id="phone" labelY={0.14} position={[-0.55, DESK_TOP, -0.02]} rotation={[0, 0.1, 0]}>
+        {/* Its top points away along the camera's line of sight, so the flight down to its screen does not roll */}
+        <Interactive id="phone" labelY={0.14} position={[-0.5, DESK_TOP, -0.02]} rotation={[0, -0.98, 0]}>
           <LitPhone />
         </Interactive>
         <Interactive id="camera" labelY={0.22} position={[-0.3, DESK_TOP, -0.028]} rotation={[0, -1.25, 0]}>
@@ -97,7 +102,6 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
         <Interactive id="sketchbook" labelY={0.14} position={[-0.33, DESK_TOP, 0.19]} rotation={[0, 0.05, 0]} scale={0.78}>
           <FlippingSketchbook />
         </Interactive>
-        {FX.glass && <WaterGlass position={[0.553, DESK_TOP, 0.215]} />}
         <Interactive id="vr" labelY={0.22} position={[0.4, DESK_TOP, 0.13]} rotation={[0, -0.35, 0]}>
           <VRHeadset />
         </Interactive>
@@ -248,6 +252,9 @@ function DevStillCapture() {
 /** Chair + character. When selected, the chair swivels toward the camera and he waves. */
 function SeatedAbdul() {
   const waving = useFocused("character");
+  // In front of the monitor or laptop the camera would be where his head is: he swivels away from the desk.
+  const away = useRoom((s) => s.focus === "monitor" || s.focus === "laptop");
+  const turned = waving || away;
   const group = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
   const lastSeat = useRef<number[]>([]);
@@ -257,8 +264,8 @@ function SeatedAbdul() {
     if (faceLight.current) faceLight.current.intensity = damp(faceLight.current.intensity, waving ? 1.6 : 0, 3, dt);
     if (!group.current) return;
     const g = group.current;
-    g.rotation.y = damp(g.rotation.y, waving ? SEAT.waveRotationY : SEAT.rotationY, 3.2, dt);
-    g.position.z = damp(g.position.z, SEAT.position[2] + (waving ? SEAT.waveSlideBack : 0), 3.2, dt);
+    g.rotation.y = damp(g.rotation.y, turned ? SEAT.waveRotationY : SEAT.rotationY, 3.2, dt);
+    g.position.z = damp(g.position.z, SEAT.position[2] + (turned ? SEAT.waveSlideBack : 0), 3.2, dt);
     reportIfMoved(lastSeat.current, [g.rotation.y, g.position.z]); // the chair swivels: shadows change
   });
 
@@ -280,6 +287,7 @@ function SeatedAbdul() {
 function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
   const size = useThree((s) => s.size);
   const focus = useRoom((s) => s.focus);
   const withWindows = useRoom((s) => s.screenOpen || s.focusSource === "click");
@@ -292,7 +300,10 @@ function CameraRig() {
     lens: { fov: CAMERA.fov },
     /** How far the picture is moved left / up, as a share of the screen. */
     aside: { x: 0, y: 0 },
+    /** The camera's up direction: straight up, except above the phone (its top edge is "up" there). */
+    up: new THREE.Vector3(0, 1, 0),
   });
+  const straight = useRef(false); // in front of a device's screen: no drag or mouse sway, so it stays square
   const firstMove = useRef(true);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0, yawNow: 0, pitchNow: 0 });
   const focused = useRef(false);
@@ -302,8 +313,14 @@ function CameraRig() {
 
   // Fly to the selected object, or back to the overview.
   useEffect(() => {
-    const stop = (focus && OBJECTS[focus].camera) || (portrait ? CAMERA.overviewPortrait : CAMERA.overview);
+    const device = focus ? OBJECTS[focus].device : undefined;
+    const aspect = size.width / size.height;
+    // Devices keep the lens they have (wide screens: CAMERA.fov), and the camera stops square in front of the screen.
+    const deviceFov = aspect >= 1.2 ? CAMERA.fov : camera.fov;
+    const deviceStop = focus && device ? screenView(scene, focus, device, deviceFov, aspect) : null;
+    const stop = deviceStop || (focus && OBJECTS[focus].camera) || (portrait ? CAMERA.overviewPortrait : CAMERA.overview);
     focused.current = Boolean(focus);
+    straight.current = Boolean(deviceStop);
     drag.current.yaw = 0;
     drag.current.pitch = 0;
     const [px, py, pz] = stop.position;
@@ -311,15 +328,17 @@ function CameraRig() {
     const options = { ...flight(calm), overwrite: true };
     gsap.to(rig.current.position, { x: px, y: py, z: pz, ...options });
     gsap.to(rig.current.target, { x: tx, y: ty, z: tz, ...options });
+    const [ux, uy, uz] = deviceStop?.up ?? [0, 1, 0];
+    gsap.to(rig.current.up, { x: ux, y: uy, z: uz, ...options });
 
     // Lens for narrow screens (wide screens always use CAMERA.fov).
     // Close-ups want a wider lens so the object fits a phone's narrow width, but widening the lens makes things
     // look smaller. So the lens may only widen as much as the camera's approach makes up for: the view then
     // only ever zooms in. (Before, the lens changed first and on its own timer: a zoom out, then in.)
-    const aspect = size.width / size.height;
     const widened = Math.min(74, CAMERA.fov * (1.2 / aspect) * 0.95);
     let fov = focus ? widened : portrait ? CAMERA.overviewPortrait.fov : widened;
-    if (focus) {
+    if (deviceStop) fov = deviceFov;
+    else if (focus) {
       const target = new THREE.Vector3(tx, ty, tz);
       const startDistance = camera.position.distanceTo(target);
       const endDistance = new THREE.Vector3(px, py, pz).distanceTo(target);
@@ -334,7 +353,7 @@ function CameraRig() {
     } else {
       gsap.to(rig.current.lens, { fov, ...options });
     }
-  }, [focus, portrait, size.width, size.height, camera, calm]);
+  }, [focus, portrait, size.width, size.height, camera, calm, scene]);
 
   // Windows beside the subject (About): the view slides over to make room for them. While touring by scroll
   // there are no windows, so the subject stays in the middle until it is clicked.
@@ -391,18 +410,50 @@ function CameraRig() {
     else if (camera.view?.enabled) camera.clearViewOffset();
 
     const d = drag.current;
-    const parallax = useRoom.getState().calm ? 0 : focused.current ? CAMERA.parallax * 0.4 : CAMERA.parallax;
-    d.yawNow = damp(d.yawNow, d.yaw - state.pointer.x * parallax, 4, dt);
-    d.pitchNow = damp(d.pitchNow, d.pitch + state.pointer.y * parallax * 0.4, 4, dt);
+    const parallax = useRoom.getState().calm || straight.current ? 0 : focused.current ? CAMERA.parallax * 0.4 : CAMERA.parallax;
+    const still = straight.current; // in front of a screen, dragging does not turn the view
+    d.yawNow = damp(d.yawNow, still ? 0 : d.yaw - state.pointer.x * parallax, 4, dt);
+    d.pitchNow = damp(d.pitchNow, still ? 0 : d.pitch + state.pointer.y * parallax * 0.4, 4, dt);
 
     // Rotate the camera around its look-at point by the drag / parallax amount.
     offset.current.copy(rig.current.position).sub(rig.current.target);
     spherical.current.setFromVector3(offset.current);
     spherical.current.theta += d.yawNow;
-    spherical.current.phi = THREE.MathUtils.clamp(spherical.current.phi - d.pitchNow, 0.25, 1.52);
+    // Only the drag is limited, never the camera's own angle (above the phone it looks straight down).
+    const phi = spherical.current.phi;
+    spherical.current.phi = THREE.MathUtils.clamp(phi - d.pitchNow, Math.min(0.25, phi), Math.max(1.52, phi));
     offset.current.setFromSpherical(spherical.current);
     camera.position.copy(rig.current.target).add(offset.current);
+    camera.up.copy(rig.current.up).normalize();
     camera.lookAt(rig.current.target);
   });
   return null;
+}
+
+/**
+ * Where the camera stops to look square at a device's screen (monitor, laptop, phone): on the line straight out of the
+ * screen's middle, just far enough that the screen fills DEVICE_FILL of the view. The section is then shown at exactly
+ * that place and shape (a centered box, see `.device-screen` in globals.css), so it reads as being on the device.
+ */
+function screenView(scene: THREE.Scene, id: ObjectId, device: DeviceName, fov: number, aspect: number) {
+  const mesh = scene.getObjectByName(`screen-${device}`);
+  if (!mesh) return null;
+  // Measured as if the object were resting (it may be in the middle of a hop).
+  const hop = scene.getObjectByName(`interactive-${id}`)?.children[0];
+  const hopY = hop?.position.y ?? 0;
+  if (hop) hop.position.y = 0;
+  mesh.updateWorldMatrix(true, false);
+  const center = new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld);
+  const turn = mesh.getWorldQuaternion(new THREE.Quaternion());
+  if (hop) {
+    hop.position.y = hopY;
+    hop.updateWorldMatrix(false, true);
+  }
+  const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(turn);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(turn);
+  const { width, height } = DEVICE_SCREENS[device];
+  const tan = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const distance = Math.max(height / (2 * tan * DEVICE_FILL), width / (2 * tan * aspect * DEVICE_FILL));
+  const position = center.clone().addScaledVector(normal, distance);
+  return { position: position.toArray(), target: center.toArray(), up: up.toArray() };
 }

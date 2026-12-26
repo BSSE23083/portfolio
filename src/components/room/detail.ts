@@ -13,4 +13,4 @@ export const sides = (n: number) => (DETAIL.on ? Math.min(48, Math.max(16, n * 3
  * and light from the screens, a glass of water that refracts, bloom and a color grade (`RoomRenderer.tsx`).
  * `?fx=0` turns these off for comparison; `?fxoff=noise,grade,lights,glass,bloom` turns off single parts (testing).
  */
-export const FX = { on: false, noise: true, grade: true, lights: true, glass: true, bloom: true };
+export const FX = { on: false, noise: true, grade: true, lights: true, bloom: true };

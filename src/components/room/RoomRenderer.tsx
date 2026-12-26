@@ -79,6 +79,16 @@ export function bloomSource(mesh: THREE.Object3D | null) {
   mesh?.layers.enable(BLOOM.layer);
 }
 
+/** Things that stand in front of a glowing part (the lamp shade): drawn black into the glow, so no light leaks through them. */
+const BLOCKERS = new Set<THREE.Mesh>();
+const BLACK = new THREE.MeshBasicMaterial({ color: 0x000000 });
+/** Use as a mesh `ref` on anything that hides a light source from the camera. */
+export function bloomBlocker(mesh: THREE.Mesh | null) {
+  if (!mesh) return;
+  mesh.layers.enable(BLOOM.layer);
+  BLOCKERS.add(mesh);
+}
+
 /**
  * Desktop: the glowing parts are drawn again into a small picture, blurred over a few even smaller copies and added
  * onto the finished room. The room itself is still drawn straight to the screen (the color grade happens inside each
@@ -171,7 +181,6 @@ export function RoomRenderer({ vignette, bloom = 0, grade }: { vignette: number;
 
   useFrame(({ gl, camera, size }) => {
     gl.autoClear = true;
-    if (glow) gl.transmissionResolutionScale = 0.4; // the glass of water sees the room at 40% size (cheaper, sharp enough)
     gl.render(scene, camera);
     gl.autoClear = false;
 
@@ -185,10 +194,17 @@ export function RoomRenderer({ vignette, bloom = 0, grade }: { vignette: number;
       const background = scene.background;
       scene.background = null;
       camera.layers.set(BLOOM.layer);
+      // Blockers are drawn black: the bulb behind the shade adds nothing where the shade covers it.
+      const looks = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+      BLOCKERS.forEach((mesh) => {
+        looks.set(mesh, mesh.material);
+        mesh.material = BLACK;
+      });
       gl.setRenderTarget(levels[0]);
       gl.setClearColor(0x000000, 1); // black, not the room's background color (the next frame sets that again)
       gl.clear();
       gl.render(scene, camera);
+      looks.forEach((material, mesh) => (mesh.material = material));
       camera.layers.set(0);
       scene.background = background;
 

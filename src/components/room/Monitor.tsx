@@ -39,7 +39,7 @@ export function Monitor(props: ThreeElements["group"]) {
         <Box size={[0.035, 0.14, 0.025]} position={[0, 0.07, -0.03]} color={COLORS.monitor} />
         <group position={[0, 0.3, 0]} rotation={[-0.05, 0, 0]}>
           <Box size={[0.58, 0.345, 0.024]} color={COLORS.monitor} roughness={DETAIL.on ? 0.45 : 0.85} />
-          <mesh position={[0, 0.004, 0.0125]} ref={bloomSource}>
+          <mesh name="screen-monitor" position={[0, 0.004, 0.0125]} ref={bloomSource}>
             <planeGeometry args={[0.555, 0.312]} />
             <meshBasicMaterial map={screen} />
           </mesh>

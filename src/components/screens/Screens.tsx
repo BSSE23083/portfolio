@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ScreenId } from "@/config/objects";
-import { CONTACT } from "@/content/about";
 import sizes from "@/content/image-sizes.json";
+import { ContactCard } from "./Contact";
 import { PictureRing } from "./PictureRing";
 import { SiteImage } from "./SiteImage";
 
@@ -287,21 +287,6 @@ function SocialPage() {
 
 /* ---------- Phone: contact ---------- */
 
-export function ContactList() {
-  return (
-    <ul className="text-body space-y-1.5">
-      {CONTACT.map((c) => (
-        <li key={c.label}>
-          <span className="text-dim mr-2 inline-block w-20">{c.label}</span>
-          <a href={c.href} className="font-bold underline decoration-[var(--red)] underline-offset-4 hover:text-[var(--red)]">
-            {c.value}
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** One page of a screen. A screen with several pages shows page buttons under the title bar. */
 type Page = { label: string; tone?: "cream" | "dark"; render: () => ReactNode };
 
@@ -333,7 +318,7 @@ export const SCREENS: Record<ScreenId, { frameless?: boolean; pages: Page[] }> =
         render: () => (
           <div className="pad">
             <h2 className="h-screen-title mb-4">Contact</h2>
-            <ContactList />
+            <ContactCard />
           </div>
         ),
       },

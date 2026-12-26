@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { ABOUT, CONTACT } from "@/content/about";
+import { ABOUT } from "@/content/about";
+import { ContactCard } from "./Contact";
 import { createWheelSteps } from "../wheelSteps";
 import { Window } from "./Window";
 
@@ -98,33 +99,27 @@ function Awards() {
   );
 }
 
-/* Experience: current roles as cards, earlier ones as a list. A role is current when its dates end in "Present". */
+/* Experience: every role in one stack, newest first. Current roles (dates ending in "Present") get a red "present" chip. */
 function Experience() {
-  const current = ABOUT.experience.filter((job) => job.dates.endsWith("Present"));
-  const earlier = ABOUT.experience.filter((job) => !job.dates.endsWith("Present"));
   return (
     <>
-      <h3 className="h-section">Right now</h3>
-      <ul className="jobs-now">
-        {current.map((job) => (
-          <li key={job.role}>
-            <strong>{job.role}</strong>
-            <p>{job.place}</p>
-            {job.detail && <p>{job.detail}</p>}
-            <p className="jobs-dates">Since {job.dates.split(" - ")[0]}</p>
-          </li>
-        ))}
-      </ul>
-      <h3 className="h-section">Before that</h3>
-      <ul className="jobs-past">
-        {earlier.map((job) => (
-          <li key={job.role}>
-            <strong>{job.role}</strong>
-            <span>{job.place}</span>
-            <span className="jobs-dates">{job.dates}</span>
-          </li>
-        ))}
-      </ul>
+      <h3 className="h-section">Experience</h3>
+      <ol className="jobs">
+        {ABOUT.experience.map((job) => {
+          const current = job.dates.endsWith("Present");
+          return (
+            <li key={job.role} className={current ? "is-current" : ""}>
+              <div className="jobs-head">
+                <strong>{job.role}</strong>
+                {current && <span className="jobs-chip">present</span>}
+              </div>
+              <p className="jobs-place">{job.place}</p>
+              {job.detail && <p className="jobs-detail">{job.detail}</p>}
+              <p className="jobs-dates">{current ? `${job.dates.split(" - ")[0]} - now` : job.dates}</p>
+            </li>
+          );
+        })}
+      </ol>
     </>
   );
 }
@@ -133,16 +128,7 @@ function Contact() {
   return (
     <>
       <h3 className="h-screen-title mb-6">Let&apos;s talk</h3>
-      <ul className="contact-list">
-        {CONTACT.map((c) => (
-          <li key={c.label}>
-            <a href={c.href}>
-              <span>{c.label}</span>
-              <strong>{c.value}</strong>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <ContactCard />
     </>
   );
 }
@@ -230,7 +216,8 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
       <div className="deck">
         {CARDS.map((card, i) => {
           const back = step - i;
-          const state = !open || back < 0 ? "is-next" : back === 0 ? "is-now" : `is-past ${back > 2 ? "is-far" : ""}`;
+          // The first window simply appears with the screen (no opening animation); the others wait below it.
+          const state = !open && i === 0 ? "is-off" : !open || back < 0 ? "is-next" : back === 0 ? "is-now" : `is-past ${back > 2 ? "is-far" : ""}`;
           return (
             <div
               key={card.file}
