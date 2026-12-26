@@ -117,19 +117,23 @@ export const CAMERA = {
   dragLimit: 0.3,
   /** Seconds for the camera to fly to an object. */
   flyDuration: 1.5,
-  /**
-   * Seconds between clicking an object and its screen sliding up.
-   * 0 = straight away (the camera still flies in behind it). Set it to flyDuration to wait for the camera.
-   */
+  /** Seconds for the flight back to the desk: slower and gentler than flying in (it felt too fast). */
+  homeDuration: 2.2,
   /**
    * Phones (calm room): shorter flights that start moving at once and settle gently, so a swipe or tap answers
    * straight away. (The desktop curve starts slowly, which on a phone read as lag.)
    */
   phoneFlyDuration: 1.0,
+  /** Phones: the flight back to the desk. */
+  phoneHomeDuration: 1.6,
 };
 
-/** Camera flight timing: phones (calm room) fly faster and start at once; wide screens ease in and out. */
-export function flight(calm: boolean) {
+/**
+ * Camera flight timing: phones (calm room) fly faster and start at once; wide screens ease in and out.
+ * `home`: the flight back to the desk, slower and with a softer start and end on every screen.
+ */
+export function flight(calm: boolean, home = false) {
+  if (home) return { duration: calm ? CAMERA.phoneHomeDuration : CAMERA.homeDuration, ease: "power2.inOut" };
   return calm ? { duration: CAMERA.phoneFlyDuration, ease: "power3.out" } : { duration: CAMERA.flyDuration, ease: "power3.inOut" };
 }
 

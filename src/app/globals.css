@@ -1230,174 +1230,165 @@ body {
   opacity: 0.7;
 }
 
-/* ---------- The phone's screen (Contact), like an iPhone 14 ---------- */
-.iphone {
+/* ---------- The phone's screen (Contact): the iOS Contacts card, light mode, iPhone 14 ----------
+   --pt is one iPhone point (the screen is 390 points wide), so every size below is the real iOS size. */
+.ios {
+  --pt: calc(100cqw / 390);
+  --blue: #007aff;
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   container-type: inline-size;
-  background: linear-gradient(170deg, #22355a 0%, #182641 55%, #0f1729 100%);
-  color: var(--cream-light);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #f2f2f7;
+  color: #000;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
 }
-.iphone-notch {
+.ios a,
+.ios button {
+  -webkit-tap-highlight-color: transparent;
+}
+.ios-notch {
   position: absolute;
-  left: 29%;
+  left: 50%;
   top: 0;
-  width: 42%;
-  height: 4.3%;
+  width: calc(var(--pt) * 162);
+  height: calc(var(--pt) * 34);
+  translate: -50% 0;
   z-index: 3;
   background: #000;
-  border-radius: 0 0 6cqw 6cqw;
+  border-radius: 0 0 calc(var(--pt) * 20) calc(var(--pt) * 20);
 }
-.iphone-status {
+.ios-status {
   display: flex;
   flex: none;
-  justify-content: space-between;
   align-items: center;
-  height: 5.2%;
-  padding: 0 7cqw 0 9cqw;
-  font-size: 4cqw;
+  justify-content: space-between;
+  height: calc(var(--pt) * 47);
+  padding: calc(var(--pt) * 6) calc(var(--pt) * 26) 0 calc(var(--pt) * 40);
+}
+.ios-time {
+  font-size: calc(var(--pt) * 17);
   font-weight: 600;
 }
-.iphone-status-icons {
+.ios-status-icons {
   display: flex;
-  gap: 1.4cqw;
   align-items: center;
+  gap: calc(var(--pt) * 5);
 }
-.iphone-status-icons svg {
+.ios-status-icons svg {
+  height: calc(var(--pt) * 11.5);
   width: auto;
-  height: 3.2cqw;
 }
-.iphone-body {
+.ios-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(var(--pt) * 44);
+  padding: 0 calc(var(--pt) * 8);
+}
+.ios-back {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--pt) * 5);
+  font-size: calc(var(--pt) * 17);
+  color: var(--blue);
+}
+.ios-back svg {
+  width: calc(var(--pt) * 12);
+  height: calc(var(--pt) * 21);
+}
+.ios-body {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding: 3cqw 6cqw 10cqw;
-  text-align: center;
+  padding: calc(var(--pt) * 4) calc(var(--pt) * 16) calc(var(--pt) * 40);
 }
-.iphone-body::-webkit-scrollbar {
+.ios-body::-webkit-scrollbar {
   display: none;
 }
-.iphone-back {
-  display: block;
-  margin-bottom: 4cqw;
-  font-size: 4.2cqw;
-  color: #f2a184;
-  text-align: left;
-}
-.iphone-avatar {
+.ios-avatar {
   display: grid;
   place-items: center;
-  width: 30cqw;
-  height: 30cqw;
+  width: calc(var(--pt) * 100);
+  height: calc(var(--pt) * 100);
   margin: 0 auto;
   border-radius: 50%;
-  background: var(--red);
-  border: 0.8cqw solid rgba(244, 233, 207, 0.9);
+  background: linear-gradient(180deg, #a6abb8 0%, #858a97 100%);
+  color: #fff;
+  font-size: calc(var(--pt) * 42);
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
-.iphone-avatar img {
-  width: 58%;
-  height: auto;
+.ios-name {
+  margin-top: calc(var(--pt) * 12);
+  text-align: center;
+  font-size: calc(var(--pt) * 28);
+  font-weight: 400;
+  line-height: 1.15;
 }
-.iphone-name {
-  margin-top: 4cqw;
-  font-family: var(--font-heading);
-  font-size: 8cqw;
-  line-height: 1.1;
-  word-spacing: 0.3em;
+.ios-subtitle {
+  margin-top: calc(var(--pt) * 2);
+  text-align: center;
+  font-size: calc(var(--pt) * 15);
+  color: rgba(60, 60, 67, 0.6);
 }
-.iphone-role {
-  margin: 2cqw auto 0;
-  max-width: 82%;
-  font-size: 3.6cqw;
-  line-height: 1.4;
-  opacity: 0.75;
-}
-.iphone-actions {
+.ios-actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2.5cqw;
-  margin-top: 7cqw;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--pt) * 8);
+  margin: calc(var(--pt) * 20) 0 calc(var(--pt) * 20);
 }
-.iphone-actions a {
+.ios-actions a {
   display: grid;
   justify-items: center;
-  gap: 1.5cqw;
-  padding: 3cqw 0 2.5cqw;
-  border-radius: 4cqw;
-  background: rgba(244, 233, 207, 0.1);
-  font-size: 3.3cqw;
-  transition: background 0.15s linear;
+  align-content: center;
+  gap: calc(var(--pt) * 4);
+  height: calc(var(--pt) * 60);
+  border-radius: calc(var(--pt) * 10);
+  background: #fff;
+  color: var(--blue);
+  font-size: calc(var(--pt) * 11);
+  transition: background 0.1s linear;
 }
-.iphone-actions a:hover {
-  background: rgba(244, 233, 207, 0.2);
+.ios-actions a:active,
+.ios-field:active {
+  background: #d1d1d6;
 }
-.iphone-action-icon {
+.ios-actions svg {
+  width: calc(var(--pt) * 22);
+  height: calc(var(--pt) * 22);
+}
+.ios-field {
   display: grid;
-  place-items: center;
-  width: 9cqw;
-  height: 9cqw;
-  border-radius: 50%;
-  background: var(--cream);
-  color: var(--red-dark);
+  gap: calc(var(--pt) * 2);
+  margin-bottom: calc(var(--pt) * 16);
+  padding: calc(var(--pt) * 10) calc(var(--pt) * 16) calc(var(--pt) * 11);
+  border-radius: calc(var(--pt) * 10);
+  background: #fff;
+  transition: background 0.1s linear;
 }
-.iphone-action-icon svg {
-  width: 55%;
-  height: 55%;
+.ios-field span {
+  font-size: calc(var(--pt) * 15);
 }
-.iphone-rows {
-  margin-top: 6cqw;
-  border-radius: 4cqw;
-  background: rgba(244, 233, 207, 0.08);
-  text-align: left;
-}
-.iphone-rows li + li {
-  border-top: 1px solid rgba(244, 233, 207, 0.12);
-}
-.iphone-rows a {
-  display: flex;
-  align-items: center;
-  gap: 3.5cqw;
-  padding: 3.4cqw 4cqw;
-}
-.iphone-row-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 8cqw;
-  height: 8cqw;
-  border-radius: 2.2cqw;
-  background: var(--red);
-}
-.iphone-row-icon svg {
-  width: 58%;
-  height: 58%;
-}
-.iphone-row-text {
-  display: grid;
-  min-width: 0;
-}
-.iphone-row-text span {
-  font-size: 3cqw;
-  opacity: 0.65;
-}
-.iphone-row-text strong {
-  font-size: 3.9cqw;
-  font-weight: 500;
+.ios-field strong {
+  font-size: calc(var(--pt) * 17);
+  font-weight: 400;
+  color: var(--blue);
   overflow-wrap: anywhere;
 }
-.iphone-home {
+.ios-home {
   position: absolute;
   left: 50%;
-  bottom: 1.6%;
-  width: 36%;
-  height: 0.55%;
+  bottom: calc(var(--pt) * 8);
+  width: calc(var(--pt) * 134);
+  height: calc(var(--pt) * 5);
   translate: -50% 0;
   border-radius: 999px;
-  background: rgba(244, 233, 207, 0.85);
+  background: #000;
 }
 
 /* ---------- Old Macintosh cursors (drawn by scripts/make-cursors.py) ---------- */

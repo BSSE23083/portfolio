@@ -124,14 +124,14 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
   // Calm mode: what wakes the room up.
   useEffect(() => {
     if (!calm) return;
-    if (shownOnce) wake(AWAKE_AFTER_CHANGE, flight(true).duration * 1000 + QUIET_AFTER_FLIGHT);
+    if (shownOnce) wake(AWAKE_AFTER_CHANGE, flight(true, true).duration * 1000 + QUIET_AFTER_FLIGHT);
     else {
       wake(AWAKE_AFTER_LOAD);
       setTimeout(() => (shownOnce = true), AWAKE_AFTER_LOAD); // (a timer, so a quick remount still counts as loading)
     }
     const unsubscribe = useRoom.subscribe((now, before) => {
       // A new destination: wait for the flight. Anything else (a window opening, day / night): a short pause.
-      if (now.focus !== before.focus) wake(AWAKE_AFTER_CHANGE, flight(true).duration * 1000 + QUIET_AFTER_FLIGHT);
+      if (now.focus !== before.focus) wake(AWAKE_AFTER_CHANGE, flight(true, now.focus === null).duration * 1000 + QUIET_AFTER_FLIGHT);
       else if (now.theme !== before.theme || now.screenOpen !== before.screenOpen || now.hovered !== before.hovered) {
         wake(AWAKE_AFTER_CHANGE, QUIET_AFTER_FLIGHT);
       }
