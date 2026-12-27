@@ -45,6 +45,9 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
   const theme = useRoom((s) => s.theme);
   const toggleTheme = useRoom((s) => s.toggleTheme);
   const lights = LIGHTS[theme];
+  // Phones: the fill light and the bulb's glow light only light the baked floor and walls (BakedLighting.tsx); every
+  // other object gets three lights instead of five.
+  const calm = useRoom((s) => s.calm);
 
   return (
     <>
@@ -61,8 +64,8 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
       )}
       <directionalLight color={lights.moon.color} intensity={lights.moon.intensity} position={lights.moon.position} />
       {FX.lights && <directionalLight color={lights.key.color} intensity={lights.key.intensity} position={lights.key.position} />}
-      <directionalLight color={lights.fill.color} intensity={lights.fill.intensity} position={lights.fill.position} />
-      <Lamp theme={theme} onPull={toggleTheme} lite={lite} />
+      <directionalLight color={lights.fill.color} intensity={lights.fill.intensity} position={lights.fill.position} visible={!calm} userData={{ bakeOnly: calm }} />
+      <Lamp theme={theme} onPull={toggleTheme} lite={lite} bakeOnlyGlow={calm} />
 
       {/* Parts that never move are combined into a few meshes (fewer draw calls, same look) */}
       <StaticMerge>

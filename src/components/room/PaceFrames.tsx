@@ -32,6 +32,8 @@ const STEADY_SLOW = 33.3;
  * Anything that moves calls this: the chair swivel, his arms, the book sliding out, the page turn, the lamp cord.
  */
 const shadowState = { dirty: true, lastMove: 0, drawnOnce: false };
+/** Phones: the floor and walls need a new bake whenever the shadows are redrawn (`BakedLighting.tsx`). */
+export const bakeState = { due: true };
 /** The room has been shown once: later mounts (after a full-screen section closes) need no long loading wake. */
 let shownOnce = false;
 export function somethingMoved() {
@@ -207,6 +209,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     // (The very first frame always gets them, so the room never appears without shadows.)
     if (shadowState.dirty && (!moving.current || !shadowState.drawnOnce)) {
       state.gl.shadowMap.needsUpdate = true;
+      bakeState.due = true;
       shadowState.dirty = false;
       shadowState.drawnOnce = true;
     }

@@ -14,7 +14,7 @@ import { bloomBlocker, bloomSource } from "./RoomRenderer";
  * Pendant lamp hanging from the ceiling. Its warm light pooled on the desk is the focus of the scene.
  * Clicking the pull cord calls `onPull` (light/dark toggle).
  */
-export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull?: () => void; lite?: boolean }) {
+export function Lamp({ theme, onPull, lite = false, bakeOnlyGlow = false }: { theme: ThemeName; onPull?: () => void; lite?: boolean; bakeOnlyGlow?: boolean }) {
   const mapSize = lite ? SHADOWS.mapSize / 4 : SHADOWS.mapSize; // smaller shadow picture on phones (1024)
   const light = LIGHTS[theme].lamp;
   const [x, y, z] = LAMP.position;
@@ -115,7 +115,8 @@ export function Lamp({ theme, onPull, lite = false }: { theme: ThemeName; onPull
         shadow-camera-near={0.3}
         shadow-camera-far={6}
       />
-      <pointLight position={[0, -0.02, 0]} color={light.color} intensity={light.glow} decay={2} distance={5} />
+      {/* Phones: lights only the baked floor and walls (BakedLighting.tsx) */}
+      <pointLight position={[0, -0.02, 0]} color={light.color} intensity={light.glow} decay={2} distance={5} visible={!bakeOnlyGlow} userData={{ bakeOnly: bakeOnlyGlow }} />
     </group>
   );
 }

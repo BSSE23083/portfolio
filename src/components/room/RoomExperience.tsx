@@ -7,6 +7,7 @@ import { CAMERA, flight } from "@/config/scene.config";
 import { DEVICE_SCREENS, OBJECTS, deviceCorners, deviceFill, TOUR, type ObjectId } from "@/config/objects";
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
+import { BakedLighting } from "./BakedLighting";
 import { createWheelSteps } from "../wheelSteps";
 import { About } from "../screens/About";
 import { PhoneContact } from "../screens/Contact";
@@ -335,6 +336,7 @@ export default function RoomExperience() {
             />
           )}
           {!paused && <PaceFrames shortest={slow ? 33 : phone ? 15 : 10.5} shadowEvery={phone ? 3 : 2} />}
+          {calm && <BakedLighting />}
           <Scene lite={lite} />
           {showFps && <FpsMeter />}
         </Suspense>

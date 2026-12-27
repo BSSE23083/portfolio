@@ -14,25 +14,26 @@ export function Room({ theme }: { theme: ThemeName }) {
   return (
     <group>
       {/* Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-L / 2, 0, L / 2]} receiveShadow>
+      {/* userData.bake: on phones these are shown as baked pictures (BakedLighting.tsx) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-L / 2, 0, L / 2]} receiveShadow userData={{ bake: "floor" }}>
         <planeGeometry args={[L, L]} />
         <meshStandardMaterial color={COLORS.floor} roughness={0.95} />
       </mesh>
 
       {/* Small rug under the chair */}
       <group position={RUG.position} rotation={[0, RUG.rotationY, 0]}>
-        <Box size={[RUG.size[0], 0.012, RUG.size[1]]} position={[0, 0.006, 0]} color={COLORS.rug} roughness={1} castShadow={false} map={weave} />
-        <Box size={[RUG.size[0] - 0.16, 0.004, RUG.size[1] - 0.16]} position={[0, 0.0135, 0]} color={COLORS.rugBorder} roughness={1} castShadow={false} map={weave} />
-        <Box size={[RUG.size[0] - 0.22, 0.004, RUG.size[1] - 0.22]} position={[0, 0.015, 0]} color={COLORS.rug} roughness={1} castShadow={false} map={weave} />
+        <Box size={[RUG.size[0], 0.012, RUG.size[1]]} position={[0, 0.006, 0]} userData={{ bake: "rug" }} color={COLORS.rug} roughness={1} castShadow={false} map={weave} />
+        <Box size={[RUG.size[0] - 0.16, 0.004, RUG.size[1] - 0.16]} position={[0, 0.0135, 0]} userData={{ bake: "rug" }} color={COLORS.rugBorder} roughness={1} castShadow={false} map={weave} />
+        <Box size={[RUG.size[0] - 0.22, 0.004, RUG.size[1] - 0.22]} position={[0, 0.015, 0]} userData={{ bake: "rug" }} color={COLORS.rug} roughness={1} castShadow={false} map={weave} />
       </group>
 
       {/* Window wall (left on screen) and right wall */}
-      <Box size={[L, H, 0.1]} position={[-L / 2, H / 2, -0.05]} color={COLORS.wall} castShadow={false} />
-      <Box size={[0.1, H, L]} position={[0.05, H / 2, L / 2]} color={COLORS.wall} castShadow={false} />
+      <Box size={[L, H, 0.1]} position={[-L / 2, H / 2, -0.05]} userData={{ bake: "wallLeft" }} color={COLORS.wall} castShadow={false} />
+      <Box size={[0.1, H, L]} position={[0.05, H / 2, L / 2]} userData={{ bake: "wallRight" }} color={COLORS.wall} castShadow={false} />
 
       {/* Skirting boards */}
-      <Box size={[L, ROOM.skirtingHeight, 0.02]} position={[-L / 2, ROOM.skirtingHeight / 2, 0.01]} color={COLORS.skirting} castShadow={false} />
-      <Box size={[0.02, ROOM.skirtingHeight, L]} position={[-0.01, ROOM.skirtingHeight / 2, L / 2]} color={COLORS.skirting} castShadow={false} />
+      <Box size={[L, ROOM.skirtingHeight, 0.02]} position={[-L / 2, ROOM.skirtingHeight / 2, 0.01]} userData={{ bake: "wallLeft" }} color={COLORS.skirting} castShadow={false} />
+      <Box size={[0.02, ROOM.skirtingHeight, L]} position={[-0.01, ROOM.skirtingHeight / 2, L / 2]} userData={{ bake: "wallRight" }} color={COLORS.skirting} castShadow={false} />
 
       {/* Ceiling */}
       <Box size={[L, 0.1, L]} position={[-L / 2, H + 0.05, L / 2]} color={COLORS.ceiling} castShadow={false} />

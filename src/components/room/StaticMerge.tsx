@@ -35,7 +35,7 @@ export function StaticMerge({ children }: { children: ReactNode }) {
 
     root.traverse((object) => {
       const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh || !mesh.visible) return;
+      if (!mesh.isMesh || !mesh.visible || mesh.userData.bake) return; // (baked surfaces on phones stay separate)
       const material = mesh.material;
       // Leave anything special as it is: textures, transparency, glowing parts, several materials.
       if (Array.isArray(material) || !(material instanceof THREE.MeshStandardMaterial)) return;
