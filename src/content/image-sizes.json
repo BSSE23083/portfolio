@@ -246,5 +246,33 @@
  "texture-tape": [
   538,
   303
+ ],
+ "ba-desk-product": [
+  1200,
+  750
+ ],
+ "ba-desk-custom": [
+  1200,
+  750
+ ],
+ "ba-admin-products": [
+  1200,
+  750
+ ],
+ "ba-admin-product": [
+  1200,
+  750
+ ],
+ "ba-phone-cakes": [
+  600,
+  1298
+ ],
+ "ba-phone-product": [
+  600,
+  1298
+ ],
+ "ba-phone-custom": [
+  600,
+  1298
  ]
 }

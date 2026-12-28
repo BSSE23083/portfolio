@@ -383,6 +383,39 @@ body {
   border-bottom: 2px solid #111;
   background: var(--cream);
 }
+/* Browser-style tabs in the title bar (the monitor's projects): the open one joins the page below */
+.bar-tabs {
+  display: flex;
+  align-self: flex-end;
+  gap: 0.3rem;
+  margin: -0.45rem 0 -0.45rem 1rem; /* reach the bar's bottom edge */
+  padding-top: 0.35rem;
+}
+.bar-tab {
+  position: relative;
+  font-family: var(--font-heading);
+  font-size: 0.74rem;
+  word-spacing: 0.25em;
+  color: var(--navy);
+  background: #b5b5b5;
+  border: 2px solid #111;
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  padding: 0.32rem 1.1rem 0.36rem;
+  margin-bottom: -2px; /* over the bar's bottom border */
+}
+.bar-tab:hover {
+  background: #d6d6d6;
+}
+.bar-tab.is-active {
+  background: var(--cream);
+  z-index: 1;
+  padding-bottom: calc(0.36rem + 2px);
+}
+.window.is-dark .bar-tab.is-active {
+  background: #101010;
+  color: var(--cream-light);
+}
 .window.is-dark .window-tabs {
   background: #101010;
   border-bottom-color: #2c2c2c;
@@ -406,6 +439,119 @@ body {
   color: var(--cream-light);
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--red-dark), 0 1px 0 1.5px #111;
+}
+
+/* ---------- Bon Appétit (monitor, second tab): device mockups drawn in CSS ---------- */
+
+.ba {
+  overflow-x: clip; /* the tilted mockups may poke out a little */
+}
+.mk-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+/* Laptop: black glass lid with a thin bezel, an aluminium base with a thumb notch */
+.mk-laptop {
+  position: relative;
+  padding: 0 6%;
+}
+.mk-laptop-lid {
+  background: #0c0c0d;
+  border: 1.5px solid #3b3d41;
+  border-radius: 18px 18px 4px 4px;
+  padding: 2.2% 2.2% 3%;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.55);
+}
+.mk-laptop-screen {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #060d0b;
+}
+.mk-laptop-base {
+  position: relative;
+  height: 0;
+  padding-bottom: 3.2%;
+  margin: 0 -6.5%;
+  background: linear-gradient(#e4e6ea, #a9adb4 70%, #7d8188);
+  border-radius: 2px 2px 14px 14px / 2px 2px 10px 10px;
+  box-shadow: 0 18px 28px -14px rgba(0, 0, 0, 0.6);
+}
+.mk-laptop-base::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 14%;
+  height: 38%;
+  translate: -50% 0;
+  background: #9a9ea5;
+  border-radius: 0 0 8px 8px;
+}
+/* Phone: black frame, steel edge, dynamic island */
+.mk-phone {
+  /* (no position here: Tailwind's absolute must win) */
+  display: flow-root;
+  border-radius: 13% / 6%;
+  background: #0b0b0c;
+  box-shadow: 0 0 0 2px #4a4c50, 0 0 0 3px #1b1b1d, 0 30px 50px -18px rgba(0, 0, 0, 0.55);
+}
+.mk-phone-screen {
+  position: relative;
+  margin: 3.6%; /* the bezel: a margin's % is of the phone's width (a padding's would be of its row) */
+  aspect-ratio: 390 / 844;
+  overflow: hidden;
+  border-radius: 10.5% / 4.9%;
+  background: #060d0b;
+}
+.mk-phone-island {
+  position: absolute;
+  left: 50%;
+  top: 1.4%;
+  width: 31%;
+  height: 3.6%;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: #000;
+}
+/* Browser window: light bar with three dots and the address */
+.mk-browser {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid rgba(23, 59, 53, 0.18);
+  box-shadow: 0 30px 60px -24px rgba(10, 30, 26, 0.5);
+}
+.mk-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: #efe9de;
+  border-bottom: 1px solid rgba(23, 59, 53, 0.12);
+}
+.mk-browser-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d5cbbb;
+}
+.mk-browser-bar span {
+  flex: 0 1 46%;
+  margin: 0 auto;
+  padding: 3px 12px;
+  border-radius: 6px;
+  background: #fbf6ec;
+  font-size: 11px;
+  text-align: center;
+  color: #6b6458;
+}
+.mk-browser-screen {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
 }
 
 /* ---------- Mixed media: dark crumpled paper with red type, as in Figma ---------- */

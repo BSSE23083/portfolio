@@ -440,7 +440,18 @@ export default function RoomExperience() {
               <PhoneContact key={visit} onClose={close} />
             ) : (
               <VirtualScreen ratio={DEVICE_SCREENS[device].width / DEVICE_SCREENS[device].height}>
-                <Window key={visit} file={shownInfo?.file ?? ""} onClose={close} flush tone={shownPage?.tone}>
+                <Window
+                  key={visit}
+                  file={shownInfo?.file ?? ""}
+                  onClose={close}
+                  flush
+                  tone={shownPage?.tone}
+                  // Several projects (monitor): browser-style tabs in the title bar
+                  tabs={shownScreen && shownScreen.pages.length > 1 ? shownScreen.pages.map((p) => p.label) : undefined}
+                  barTabs
+                  activeTab={page}
+                  onTab={setPage}
+                >
                   {shownPage?.render()}
                 </Window>
               </VirtualScreen>
