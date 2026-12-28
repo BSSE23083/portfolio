@@ -129,7 +129,7 @@ function MixedMediaPage() {
               engage with the organic complexity of color and rendering in its most physical, vibrant form.
             </p>
           </div>
-          <div className="mx-auto w-[56%] md:w-[46%]">
+          <div className="mx-auto w-[66%] md:w-[55%]">
             <Shot name="art-oil-ocean" alt="Oil painting of the ocean, taped to the page" />
           </div>
         </div>
@@ -212,7 +212,7 @@ const LOGOS: [ImageName, string][] = [
 
 function LogofolioPage() {
   return (
-    <div className="pad mx-auto max-w-5xl">
+    <div className="pad page-head mx-auto max-w-5xl">
       <p className="text-small text-center tracking-[0.2em] text-[#8d877a]">design</p>
       <h2 className="h-screen-title mt-2 text-center">Logofolio</h2>
       <div className="logo-grid mt-20">
@@ -229,7 +229,7 @@ function LogofolioPage() {
 
 function PackagingPage() {
   return (
-    <div className="pad">
+    <div className="pad page-head">
       <p className="text-small text-center tracking-[0.2em] text-[#8d877a]">packaging</p>
       <h2 className="h-screen-title mt-2 text-center">Fleur</h2>
       <div className="mx-auto mt-10 max-w-[46rem]">
@@ -255,14 +255,22 @@ const GOURMET: [ImageName, string][] = [
 function SocialPage() {
   return (
     <div>
-      {/* ITU Media Club */}
-      <div className="grid items-center gap-[7%] bg-[#e4e3c0] py-12 pl-[7%] text-[#2a2a22] md:grid-cols-[minmax(0,30rem)_1fr]">
-        <p className="text-body mx-auto max-w-[30rem] pr-[7%] md:pr-0">
+      {/* Title, like the other book pages */}
+      <div className="pad page-head pb-12 text-center md:pb-16">
+        <p className="text-small tracking-[0.2em] text-[#8d877a]">post design</p>
+        <h2 className="h-screen-title mt-2">Social</h2>
+      </div>
+
+      {/* ITU Media Club: the text is centered in the open space beside the laptop (which runs off the right edge) */}
+      <div className="grid items-center gap-10 bg-[#e4e3c0] py-14 text-[#2a2a22] md:grid-cols-[1fr_42%] md:gap-0 md:py-16">
+        <p className="text-body mx-auto max-w-[30rem] px-[7%] md:px-[3rem]">
           As the Social Media Head at ITU <strong>Media Club</strong>, I architect the club&apos;s digital identity. I use
           Figma for structured layouts and Photoshop for high-fidelity asset manipulation, transforming campus events into
           cohesive, high-engagement visual campaigns.
         </p>
-        <Shot name="imc-laptop" alt="ITU Media Club design file open on a laptop" />
+        <div className="ml-[14%] md:ml-0">
+          <Shot name="imc-laptop-trimmed" alt="ITU Media Club design file open on a laptop" />
+        </div>
       </div>
       <Shot name="imc-mockup" alt="ITU Media Club posts shown on a phone" />
       <div className="bg-[linear-gradient(#e4e3c0,#b3a78a)] px-[10%] py-16">

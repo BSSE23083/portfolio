@@ -75,7 +75,7 @@ NAMES = {
     "Purple Rishtay logo@4x 3": "rishtay-logo",
     "R34 1": "illustration-r34",
     "VENOM 1": "illustration-venom",
-    "imc-laptop 1": "imc-laptop",
+    "imc-laptop 1": "imc-laptop-trimmed",  # (new name: the old file had wide empty margins and is cached by browsers)
     "mediaclub mockup 1": "imc-mockup",
     "mehran 1": "illustration-mehran",
     "will-smith 1": "illustration-portrait",
@@ -94,7 +94,7 @@ for file in os.listdir(SRC):
         continue  # small decorative vectors etc. are not needed
     im = Image.open(os.path.join(SRC, file))
     im = im.convert("RGBA") if im.mode in ("RGBA", "LA", "P") else im.convert("RGB")
-    if stem_name.startswith("art-") and im.mode == "RGBA":
+    if (stem_name.startswith("art-") or stem_name == "imc-laptop-trimmed") and im.mode == "RGBA":
         im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox())
     max_w = 1100 if stem_name == "fleur-packaging" else 1400
     if im.width > max_w:

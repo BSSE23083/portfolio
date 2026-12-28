@@ -556,44 +556,57 @@ body {
   }
 }
 
-/* Loading: a small retro window with ten blocks; a run of lit blocks travels through them. */
+/* Loading: a small retro window with a pixel hourglass (Hourglass.tsx). The sand drains row by row, then the glass
+   turns over in two steps, like the old Macintosh watch. Every change is a step: no smooth fades, it is a 1-bit icon. */
 .loader {
   width: min(18rem, 80vw);
 }
 .loader .window-body {
-  padding: 1.1rem 1.25rem 1.3rem;
+  padding: 1.1rem 1.25rem 1.2rem;
+}
+.loader-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 .loader-text {
   font-size: var(--fs-small);
-  margin-bottom: 0.7rem;
 }
-.loader-bar {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 3px;
-  padding: 3px;
-  border: 2px solid #111;
-  border-radius: 6px;
-  background: var(--cream-light);
+.hourglass {
+  flex: none;
+  width: 2.1rem;
+  height: auto;
 }
-.loader-bar i {
-  height: 0.8rem;
-  border-radius: 2px;
-  background: var(--red);
-  opacity: 0.12;
+.hourglass .hg-bottom,
+.hourglass .hg-stream {
+  opacity: 0;
 }
-.loader.is-running .loader-bar i {
-  animation: loader-block 1.5s steps(1, end) infinite;
-  animation-delay: calc(var(--i) * 0.1s);
+.loader.is-running .hourglass {
+  animation: hg-turn 2.4s steps(1, end) infinite;
 }
-@keyframes loader-block {
-  0% {
-    opacity: 1;
-  }
-  40% {
-    opacity: 0.12;
-  }
+.loader.is-running .hourglass rect[class] {
+  animation: 2.4s steps(1, end) infinite;
 }
+.loader.is-running .hg-top.hg-1 { animation-name: hg-out-1; }
+.loader.is-running .hg-top.hg-2 { animation-name: hg-out-2; }
+.loader.is-running .hg-top.hg-3 { animation-name: hg-out-3; }
+.loader.is-running .hg-bottom.hg-1 { animation-name: hg-in-1; }
+.loader.is-running .hg-bottom.hg-2 { animation-name: hg-in-2; }
+.loader.is-running .hg-bottom.hg-3 { animation-name: hg-in-3; }
+.loader.is-running .hg-stream { animation-name: hg-stream; }
+@keyframes hg-turn {
+  0% { transform: rotate(0deg); }
+  82% { transform: rotate(90deg); }
+  90% { transform: rotate(180deg); }
+  100% { transform: rotate(180deg); }
+}
+@keyframes hg-out-1 { 0% { opacity: 1; } 22% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes hg-out-2 { 0% { opacity: 1; } 46% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes hg-out-3 { 0% { opacity: 1; } 70% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes hg-in-1 { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes hg-in-2 { 0% { opacity: 0; } 46% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes hg-in-3 { 0% { opacity: 0; } 70% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes hg-stream { 0% { opacity: 0; } 4% { opacity: 1; } 74% { opacity: 0; } 100% { opacity: 0; } }
 
 /* ---------- Phone header and menu ---------- */
 
@@ -1489,6 +1502,10 @@ body {
   }
   .phone-back {
     z-index: 30;
+  }
+  /* page titles start below the back button */
+  .page-head {
+    padding-top: 4.75rem;
   }
   /* cream windows start below the back button */
   .phone-back.is-round {

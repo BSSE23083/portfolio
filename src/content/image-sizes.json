@@ -67,12 +67,12 @@
   459,
   458
  ],
- "genai-trolley-model": [
-  426,
-  709
- ],
  "genai-trolley": [
   709,
+  709
+ ],
+ "genai-trolley-model": [
+  426,
   709
  ],
  "gourmet-14-august": [
@@ -135,9 +135,9 @@
   389,
   485
  ],
- "imc-laptop": [
-  1241,
-  1600
+ "imc-laptop-trimmed": [
+  885,
+  878
  ],
  "imc-mockup": [
   1400,
@@ -183,11 +183,11 @@
   172,
   67
  ],
- "rishtay-email-code": [
+ "rishtay-email": [
   288,
   512
  ],
- "rishtay-email": [
+ "rishtay-email-code": [
   288,
   512
  ],
@@ -207,11 +207,11 @@
   1024,
   683
  ],
- "rishtay-photo-empty": [
+ "rishtay-photo": [
   288,
   512
  ],
- "rishtay-photo": [
+ "rishtay-photo-empty": [
   288,
   512
  ],
@@ -235,11 +235,11 @@
   288,
   512
  ],
- "texture-paper-dark": [
+ "texture-paper": [
   975,
   971
  ],
- "texture-paper": [
+ "texture-paper-dark": [
   975,
   971
  ],
