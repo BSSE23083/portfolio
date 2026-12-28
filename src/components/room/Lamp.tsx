@@ -82,15 +82,15 @@ export function Lamp({ theme, onPull, lite = false, bakeOnlyGlow = false }: { th
       </sprite>
 
       {/* Pull cord (clickable, with a generous invisible hit area) */}
-      <Interactive id="lamp" onActivate={handlePull} labelY={-0.42} position={[0.13, -0.1, 0.06]}>
+      <Interactive id="lamp" onActivate={handlePull} labelY={-0.27} position={[0.13, -0.1, 0.06]}>
         <group ref={pull}>
-          <Cyl radius={0.003} height={0.3} segments={4} color="#d9d2c0" position={[0, -0.15, 0]} castShadow={false} />
-          <mesh position={[0, -0.31, 0]}>
+          <Cyl radius={0.003} height={0.15} segments={4} color="#d9d2c0" position={[0, -0.075, 0]} castShadow={false} />
+          <mesh position={[0, -0.16, 0]}>
             <icosahedronGeometry args={[0.018, DETAIL.on ? 2 : 0]} />
             <meshStandardMaterial color={COLORS.glassesRim} flatShading={!DETAIL.on} roughness={DETAIL.on ? 0.3 : 0.5} metalness={DETAIL.on ? 0.5 : 0} />
           </mesh>
-          <mesh position={[0, -0.2, 0]} visible={false}>
-            <boxGeometry args={[0.12, 0.34, 0.12]} />
+          <mesh position={[0, -0.11, 0]} visible={false}>
+            <boxGeometry args={[0.12, 0.24, 0.12]} />
           </mesh>
         </group>
       </Interactive>
