@@ -23,6 +23,13 @@ const AWAKE_AFTER_DRAG = 1500;
 export const MOVING_DPR = 1.25;
 
 /**
+ * Calm mode: how long (ms) the last moving picture takes to fade out over the sharp still frame. Phones draw without
+ * edge smoothing, so every edge sits on the coarse moving pixel grid; on the sharp frame all edges snap to the fine grid
+ * at once (up to half a pixel), which read as a flicker on the iPhone. Fading turns that jump into a soft settle.
+ */
+const SETTLE_FADE = 220;
+
+/**
  * Calm mode: if a phone cannot keep up with 60 fps while moving (half of its moving frames come later than this,
  * in ms), it switches to a steady 30 fps for the rest of the visit. An even 30 looks smoother than a jumpy 40-55.
  */
@@ -96,6 +103,9 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
   const gaps = useRef<number[]>([]); // calm mode: recent times between moving frames
   const lastDrawn = useRef(0);
   const steadySlow = useRef(false);
+  const settle = useRef<"none" | "keep" | "fade">("none"); // calm mode: soft switch to the sharp frame (SETTLE_FADE)
+  const overlay = useRef<HTMLCanvasElement | null>(null);
+  const viewportDpr = useRef(2);
   useEffect(() => {
     pace.current = steadySlow.current ? Math.max(shortest, STEADY_SLOW) : shortest;
   }, [shortest]);
@@ -118,7 +128,10 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
         // Just gone still: one last frame, sharp, with the shadows up to date if anything moved. Then nothing.
         if (drawing) {
           drawing = false;
-          moving.current = false;
+          // At a lower resolution: first one more moving frame, kept as a picture over the canvas (afterDraw), then the
+          // sharp frame under it while the picture fades out.
+          if (gl.getPixelRatio() < viewportDpr.current) settle.current = "keep";
+          else moving.current = false;
           invalidate();
         }
         return;
@@ -130,6 +143,8 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
         lastDrawn.current = 0; // the gap since the last frame before resting is not a slow frame
         drawing = true;
         moving.current = true;
+        settle.current = "none";
+        hidePicture(overlay.current);
       }
       if (now - last < pace.current - 1) return;
       last = now;
@@ -204,6 +219,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     // Calm mode. Resolution: low while moving, full for the last (still) frame. This runs just before the room is
     // drawn in the same frame (RoomRenderer draws at priority 1), so the screen never shows an empty canvas.
     const full = state.viewport.dpr;
+    viewportDpr.current = full;
     const wanted = moving.current ? Math.min(MOVING_DPR, full) : full;
     if (state.gl.getPixelRatio() !== wanted) state.gl.setPixelRatio(wanted);
 
@@ -252,5 +268,51 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
       state.gl.shadowMap.needsUpdate = true;
     }
   });
+  // Calm mode, after the room is drawn (RoomRenderer draws at priority 1): the soft switch to the sharp frame.
+  useFrame(() => {
+    if (settle.current === "keep") {
+      // This (low resolution) frame is what the screen shows: keep it as a picture over the canvas, then draw sharp.
+      overlay.current = keepPicture(gl.domElement, overlay.current);
+      settle.current = "fade";
+      moving.current = false;
+      invalidate();
+    } else if (settle.current === "fade") {
+      settle.current = "none";
+      fadePicture(overlay.current);
+    }
+  }, 2);
+
+  useEffect(() => () => overlay.current?.remove(), []);
   return null;
+}
+
+/** Copies what the WebGL canvas shows (it must have just been drawn, in this same task) into a 2D canvas over it. */
+function keepPicture(source: HTMLCanvasElement, picture: HTMLCanvasElement | null) {
+  if (!picture) {
+    picture = document.createElement("canvas");
+    picture.setAttribute("aria-hidden", "true");
+    picture.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0";
+    source.after(picture);
+  }
+  if (picture.width !== source.width || picture.height !== source.height) {
+    picture.width = source.width;
+    picture.height = source.height;
+  }
+  picture.getContext("2d")?.drawImage(source, 0, 0);
+  picture.style.transition = "none";
+  picture.style.opacity = "1";
+  return picture;
+}
+
+function fadePicture(picture: HTMLCanvasElement | null) {
+  if (!picture) return;
+  void picture.offsetWidth; // start the fade from fully shown
+  picture.style.transition = `opacity ${SETTLE_FADE}ms ease-out`;
+  picture.style.opacity = "0";
+}
+
+function hidePicture(picture: HTMLCanvasElement | null) {
+  if (!picture) return;
+  picture.style.transition = "none";
+  picture.style.opacity = "0";
 }
