@@ -17,6 +17,7 @@ import { Window } from "../screens/Window";
 import { PaceFrames } from "./PaceFrames";
 import { DETAIL, FX } from "./detail";
 import { installDesktopShading } from "./desktopShading";
+import { installSteadyShadows } from "./steadyShadows";
 import { FpsMeter } from "./FpsMeter";
 import { Scene } from "./Scene";
 
@@ -100,7 +101,10 @@ export default function RoomExperience() {
     setProbed(true);
     // Phones: the room holds still and is drawn only when something changes. ?calm=0 / ?calm=1 forces it.
     const calmParam = query.get("calm");
-    setCalm(calmParam ? calmParam === "1" : isPhone);
+    const calmRoom = calmParam ? calmParam === "1" : isPhone;
+    setCalm(calmRoom);
+    // Calm rooms draw moving frames at a lower resolution: their shadows must not depend on it.
+    if (calmRoom && query.get("steady") !== "0") installSteadyShadows();
     // ?dpr=2.5 forces a starting resolution (for testing a phone's sharpness on a computer).
     setDpr(Number(query.get("dpr")) || Math.min(window.devicePixelRatio || 1, isPhone ? 2 : 1.5));
     const param = query.get("quality");
