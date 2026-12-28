@@ -8,7 +8,6 @@ import { DEVICE_SCREENS, OBJECTS, deviceCorners, deviceFill, TOUR, type ObjectId
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
 import { VirtualScreen } from "./VirtualScreen";
-import { Hourglass } from "./Hourglass";
 import { BakedLighting } from "./BakedLighting";
 import { createWheelSteps } from "../wheelSteps";
 import { About } from "../screens/About";
@@ -299,7 +298,11 @@ export default function RoomExperience() {
   const isAbout = shown === "character";
   const touring = focus !== null && focusSource === "scroll";
   const frameless = Boolean(shownScreen?.frameless);
-  // Between the click and the screen opening: outlines grow out of the object and the cursor is the wrist watch.
+  // While loading, the cursor is the hourglass everywhere (also over the navbar)
+  useEffect(() => {
+    document.documentElement.classList.toggle("is-loading", !ready);
+  }, [ready]);
+  // Between the click and the screen opening: outlines grow out of the object and the cursor is the hourglass.
   const flying = focus !== null && focusSource === "click" && Boolean(OBJECTS[focus].screen);
 
   return (
@@ -368,17 +371,19 @@ export default function RoomExperience() {
         </div>
       </div>
 
-      {/* Loading: a small retro window with a pixel hourglass that drains and turns over */}
+      {/* Loading: a small retro window with a row of blocks running through it */}
       <div
         aria-hidden={ready}
         className={`pointer-events-none absolute inset-0 z-50 grid place-items-center bg-[var(--night)] transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}
       >
-        {/* It stops once loaded: an endless animation on a hidden full-screen layer still costs phones work */}
+        {/* The blocks stop once loaded: an endless animation on a hidden full-screen layer still costs phones work */}
         <div className={`loader ${ready ? "" : "is-running"}`} role="status" inert>
           <Window file="loading.exe">
-            <div className="loader-row">
-              <Hourglass />
-              <p className="loader-text">setting up the desk</p>
+            <p className="loader-text">setting up the desk</p>
+            <div aria-hidden className="loader-bar">
+              {Array.from({ length: 10 }, (_, i) => (
+                <i key={i} style={{ "--i": i } as React.CSSProperties} />
+              ))}
             </div>
           </Window>
         </div>
