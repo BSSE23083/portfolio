@@ -908,6 +908,9 @@ body {
   flex-direction: column;
   padding: 1.75rem 2.25rem 2rem;
 }
+.deck-card .window-body.is-arriving {
+  overflow: hidden; /* sliding in: a swipe still going on must not scroll it */
+}
 .deck-card .window-body > * {
   margin-block: auto; /* centered when there is room, scrolls when there is not */
 }

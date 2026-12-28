@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ABOUT } from "@/content/about";
 import { ContactCard } from "./Contact";
 import { createWheelSteps } from "../wheelSteps";
@@ -143,6 +143,9 @@ const CARDS: { file: string; flush?: boolean; render: () => ReactNode }[] = [
   { file: "contact.exe", render: () => <Contact /> },
 ];
 
+/** How long a window that just came in ignores swipes (it slides in for about this long). */
+const ARRIVING_MS = 650;
+
 /** The text of the front window. Scrolling or swiping anywhere reads it to its end before the next window comes. */
 function frontText() {
   return document.querySelector<HTMLElement>(".deck .deck-card.is-now .window-body");
@@ -163,6 +166,25 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
     if (open) setStep(0); // always starts with the first window
   }
 
+  // A window that comes in starts at the top of its text, and for a moment (while it slides in) a swipe or scroll is
+  // ignored: a quick second swipe, or the phone's scroll still going on, would otherwise scroll it before it is seen.
+  const lastStep = useRef(step);
+  const arrivedAt = useRef(0);
+  useEffect(() => {
+    const forward = step > lastStep.current;
+    lastStep.current = step;
+    const body = frontText();
+    if (!body) return;
+    if (forward) body.scrollTop = 0;
+    arrivedAt.current = performance.now();
+    body.classList.add("is-arriving");
+    const done = setTimeout(() => body.classList.remove("is-arriving"), ARRIVING_MS);
+    return () => {
+      clearTimeout(done);
+      body.classList.remove("is-arriving");
+    };
+  }, [step]);
+
   // Scroll, swipe or the up / down keys bring the next window.
   useEffect(() => {
     if (!open) return;
@@ -182,6 +204,10 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
     };
     let touch: { y: number; up: boolean; down: boolean; inside: boolean } | null = null;
     const onTouchStart = (e: TouchEvent) => {
+      if (performance.now() - arrivedAt.current < ARRIVING_MS) {
+        touch = null;
+        return;
+      }
       const body = frontText();
       touch = { y: e.touches[0].clientY, up: canScroll(-1), down: canScroll(1), inside: !!body && body.contains(e.target as Node) };
     };
