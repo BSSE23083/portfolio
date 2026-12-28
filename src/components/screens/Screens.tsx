@@ -255,14 +255,16 @@ const GOURMET: [ImageName, string][] = [
 function SocialPage() {
   return (
     <div>
-      {/* Title, like the other book pages */}
-      <div className="pad page-head pb-12 text-center md:pb-16">
+      {/* Title (grey, on the Media Club band's yellow, like the other book pages) and the ITU Media Club band, in one
+          block so no seam shows between them */}
+      <div className="bg-[#e4e3c0]">
+      <div className="pad page-head pb-0 text-center md:pb-0">
         <p className="text-small tracking-[0.2em] text-[#8d877a]">post design</p>
-        <h2 className="h-screen-title mt-2">Social</h2>
+        <h2 className="h-screen-title mt-2 text-[#4a4a42]">Social</h2>
       </div>
 
       {/* ITU Media Club: the text is centered in the open space beside the laptop (which runs off the right edge) */}
-      <div className="grid items-center gap-10 bg-[#e4e3c0] py-14 text-[#2a2a22] md:grid-cols-[1fr_42%] md:gap-0 md:py-16">
+      <div className="grid items-center gap-10 py-14 text-[#2a2a22] md:grid-cols-[1fr_42%] md:gap-0 md:pb-16 md:pt-10">
         <p className="text-body mx-auto max-w-[30rem] px-[7%] md:px-[3rem]">
           As the Social Media Head at ITU <strong>Media Club</strong>, I architect the club&apos;s digital identity. I use
           Figma for structured layouts and Photoshop for high-fidelity asset manipulation, transforming campus events into
@@ -271,6 +273,7 @@ function SocialPage() {
         <div className="ml-[14%] md:ml-0">
           <Shot name="imc-laptop-trimmed" alt="ITU Media Club design file open on a laptop" />
         </div>
+      </div>
       </div>
       <Shot name="imc-mockup" alt="ITU Media Club posts shown on a phone" />
       <div className="bg-[linear-gradient(#e4e3c0,#b3a78a)] px-[10%] py-16">
