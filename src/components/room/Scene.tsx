@@ -37,8 +37,7 @@ const useFocused = (id: string) => useRoom((s) => s.focus === id);
  * no swivel. (The phone's screen still lights up: that is not a movement.)
  */
 const useMovesAt = (id: string) => useRoom((s) => s.focus === id && !s.calm);
-// (About on phones: he does turn to the camera with his hand up, but in one step at the moment of the tap, while the
-// camera is flying, and holds that pose: the shadows change once, mid-flight, and never move while the view is still.)
+// (About on phones: he stays exactly as he sits at the desk, only the camera moves. Abdul, 2026-12-28.)
 const PulledBooks = () => <Books pulled={useMovesAt("books")} />;
 const LitPhone = () => <Phone on={useFocused("phone")} />;
 const FlippingSketchbook = () => <Sketchbook flipping={useMovesAt("sketchbook")} />;
@@ -265,12 +264,12 @@ function DevStillCapture() {
 
 /** Chair + character. When selected, the chair swivels toward the camera and he waves. */
 function SeatedAbdul() {
-  const waving = useFocused("character");
+  const waving = useMovesAt("character");
   // In front of the monitor or laptop the camera would be where his head is: he swivels away from the desk.
   // (Phones: he stays still and is hidden instead, below.)
   const away = useRoom((s) => s.focus === "monitor" || s.focus === "laptop");
   const still = useRoom((s) => s.calm);
-  const turned = waving || (away && !still);
+  const turned = (waving || away) && !still;
   const group = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
