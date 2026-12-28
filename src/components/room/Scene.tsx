@@ -22,7 +22,7 @@ import { StaticMerge } from "./StaticMerge";
 import { RoomRenderer } from "./RoomRenderer";
 import { CheapMaterials } from "./CheapMaterials";
 import { DETAIL, FX } from "./detail";
-import { reportIfMoved, somethingMoved } from "./PaceFrames";
+import { changedAtOnce, reportIfMoved } from "./PaceFrames";
 
 const damp = THREE.MathUtils.damp;
 
@@ -48,6 +48,8 @@ export const Scene = memo(function Scene({ lite = false }: { lite?: boolean }) {
   // Phones: the fill light and the bulb's glow light only light the baked floor and walls (BakedLighting.tsx); every
   // other object gets three lights instead of five.
   const calm = useRoom((s) => s.calm);
+  // Day / night: redraw the shadows and the baked floor and walls with the new lights (after they are applied)
+  useEffect(() => changedAtOnce(), [theme]);
 
   return (
     <>
@@ -270,8 +272,15 @@ function SeatedAbdul() {
     if (faceLight.current) faceLight.current.intensity = damp(faceLight.current.intensity, waving ? 1.6 : 0, 3, dt);
     if (!group.current) return;
     const g = group.current;
-    g.rotation.y = damp(g.rotation.y, turned ? SEAT.waveRotationY : SEAT.rotationY, 3.2, dt);
-    g.position.z = damp(g.position.z, SEAT.position[2] + (turned ? SEAT.waveSlideBack : 0), 3.2, dt);
+    // Phones: a quicker swivel that comes to a clean stop, so it is over before the camera arrives. Its shadow is then
+    // redrawn while the view still moves, never as a jump once the view is still (PaceFrames.tsx).
+    const calm = useRoom.getState().calm;
+    const ease = (value: number, target: number) => {
+      const next = damp(value, target, calm ? 8 : 3.2, dt);
+      return calm && Math.abs(next - target) < 0.004 ? target : next;
+    };
+    g.rotation.y = ease(g.rotation.y, turned ? SEAT.waveRotationY : SEAT.rotationY);
+    g.position.z = ease(g.position.z, SEAT.position[2] + (turned ? SEAT.waveSlideBack : 0));
     // Upright views (phones) need the camera far back to fit the wide monitor or laptop, and he would stand between
     // the camera and the screen: he is hidden once the camera is in front of him on its way in.
     let hidden = false;
@@ -283,14 +292,15 @@ function SeatedAbdul() {
     // and every material's shader would be compiled again (a half-second freeze the first time).
     if (body.current && body.current.visible === hidden) {
       body.current.visible = !hidden;
-      somethingMoved(); // his shadow comes or goes
+      changedAtOnce(); // his shadow comes or goes
     }
     reportIfMoved(lastSeat.current, [g.rotation.y, g.position.z]); // the chair swivels: shadows change
   });
 
   return (
     <group ref={group} position={SEAT.position} rotation={[0, SEAT.rotationY, 0]}>
-      <pointLight ref={faceLight} position={[0.25, 1.45, -1.0]} color="#ffd9b0" intensity={0} distance={3} decay={1.5} />
+      {/* (left out of the baked floor and walls on phones: it is for his face, and it fades while the view moves) */}
+      <pointLight ref={faceLight} position={[0.25, 1.45, -1.0]} color="#ffd9b0" intensity={0} distance={3} decay={1.5} userData={{ noBake: true }} />
       <group ref={body}>
         <Interactive id="character" labelY={1.5} bounce={0.5}>
           <Chair />

@@ -88,9 +88,11 @@ export function BakedLighting() {
 
     const all: THREE.Object3D[] = [];
     const bakeOnly: THREE.Object3D[] = [];
+    const noBake: THREE.Light[] = [];
     scene.traverse((o) => {
       if ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite) all.push(o);
       if ((o as THREE.Light).isLight && o.userData.bakeOnly) bakeOnly.push(o);
+      if ((o as THREE.Light).isLight && o.userData.noBake) noBake.push(o as THREE.Light);
     });
     baked.forEach((b) => (b.meshes = all.filter((o) => o.userData.bake === b.key) as THREE.Mesh[]));
     if (baked.some((b) => b.meshes.length === 0)) {
@@ -116,6 +118,10 @@ export function BakedLighting() {
     const clearAlpha = gl.getClearAlpha();
     gl.setClearColor(0x000000, 0);
     bakeOnly.forEach((l) => (l.visible = true));
+    // Lights that change while the view moves stay out of the pictures (dimmed, not hidden: the light count stays the
+    // same, so no shader has to be compiled again)
+    const dimmed = noBake.map((l) => l.intensity);
+    noBake.forEach((l) => (l.intensity = 0));
     baked.forEach((b) => {
       all.forEach((o) => (o.visible = o.userData.bake === b.key));
       gl.setRenderTarget(b.target);
@@ -123,6 +129,7 @@ export function BakedLighting() {
       gl.render(scene, b.camera);
     });
     bakeOnly.forEach((l) => (l.visible = false));
+    noBake.forEach((l, i) => (l.intensity = dimmed[i]));
     all.forEach((o, i) => (o.visible = shown[i]));
     gl.setClearColor(clear, clearAlpha);
     gl.setRenderTarget(before);

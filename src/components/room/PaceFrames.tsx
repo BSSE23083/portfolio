@@ -10,6 +10,8 @@ import { useRoom } from "../store";
 const AWAKE_AFTER_CHANGE = 2800;
 const QUIET_AFTER_FLIGHT = 120;
 const QUIET_FOR = 200;
+/** Calm mode: once nothing in the room has moved for this long (ms), its shadows are redrawn, even if the view still moves. */
+const MOTION_ENDED = 60;
 /** Calm mode: how long it keeps drawing after loading or after a drag ends. */
 const AWAKE_AFTER_LOAD = 4000;
 const AWAKE_AFTER_DRAG = 1500;
@@ -31,14 +33,28 @@ const STEADY_SLOW = 33.3;
  * Calm mode: shadows are redrawn only when something in the room moved (the camera moving does not change them).
  * Anything that moves calls this: the chair swivel, his arms, the book sliding out, the page turn, the lamp cord.
  */
-const shadowState = { dirty: true, lastMove: 0, drawnOnce: false };
+const shadowState = { dirty: true, lastMove: 0, drawnOnce: false, now: false };
 /** Phones: the floor and walls need a new bake whenever the shadows are redrawn (`BakedLighting.tsx`). */
 export const bakeState = { due: true };
 /** The room has been shown once: later mounts (after a full-screen section closes) need no long loading wake. */
 let shownOnce = false;
-export function somethingMoved() {
+/** Calm mode: each thing that moved since the shadows were last drawn, and when it last moved. */
+const movers = new Map<object, number>();
+const ANYTHING = {};
+export function somethingMoved(who: object = ANYTHING) {
   shadowState.dirty = true;
   shadowState.lastMove = performance.now();
+  movers.set(who, shadowState.lastMove);
+}
+
+/**
+ * Calm mode: a change that happens all at once (day / night, someone hidden or shown): the shadows and the baked floor
+ * and walls are redrawn on the very next frame, even while the view moves, instead of on the last still frame.
+ * Otherwise the moving frames show the old lighting and it jumps when the view stops. (Same cost: it is drawn once.)
+ */
+export function changedAtOnce() {
+  somethingMoved();
+  shadowState.now = true;
 }
 
 /**
@@ -51,7 +67,7 @@ export function reportIfMoved(memory: number[], values: number[]) {
     if (Math.abs((memory[i] ?? 0) - values[i]) > 1e-4) moved = true; // smaller changes cannot be seen
     memory[i] = values[i];
   }
-  if (moved) somethingMoved();
+  if (moved) somethingMoved(memory);
 }
 
 /**
@@ -137,7 +153,6 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
       else if (now.theme !== before.theme || now.screenOpen !== before.screenOpen || now.hovered !== before.hovered) {
         wake(AWAKE_AFTER_CHANGE, QUIET_AFTER_FLIGHT);
       }
-      if (now.theme !== before.theme) somethingMoved(); // the lights change, so do the shadows
     });
     // Dragging on the room turns the view a little: keep drawing while the finger moves, and while it eases out.
     const canvas = gl.domElement;
@@ -179,6 +194,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
   }, [gl]);
 
   const turn = useRef(0);
+  const lastCam = useRef<number[]>([]);
   useFrame((state) => {
     turn.current = (turn.current + 1) % shadowEvery;
     if (!useRoom.getState().calm) {
@@ -204,14 +220,36 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     }
     lastDrawn.current = moving.current ? now : 0;
 
-    // Shadows: only after something moved, and only on the last, sharp frame. A shadow pass every few moving
-    // frames made frames uneven, which read as stutter on phones.
+    // Shadows and the baked floor and walls are redrawn only after something in the room moved (never for the camera
+    // alone), so the moving frames always show the same lighting as the still frame that follows:
+    //  - at once for a change that happens all at once (day / night, someone hidden), see changedAtOnce();
+    //  - while the camera flies, as soon as a moving thing has stopped (his chair turns during the flight): the
+    //    change then arrives in the motion, unseen;
+    //  - while the camera stands still and something moves (a book sliding out, his wave), the shadow picture alone
+    //    every second frame, so its shadow follows it (the baked floor and walls wait for it to stop);
+    //  - and on the last, sharp frame if anything is left.
+    // A shadow pass every few frames during flights made frames uneven (stutter on phones): not done.
     // (The very first frame always gets them, so the room never appears without shadows.)
-    if (shadowState.dirty && (!moving.current || !shadowState.drawnOnce)) {
+    const cam = state.camera;
+    const camNow = [cam.position.x, cam.position.y, cam.position.z, cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w];
+    const flying = camNow.some((v, i) => Math.abs(v - (lastCam.current[i] ?? 0)) > 1e-5);
+    lastCam.current = camNow;
+    let stopped = false; // one of the moving things has stopped
+    let allStopped = true;
+    movers.forEach((at) => {
+      const still = now - at > MOTION_ENDED;
+      stopped ||= still;
+      allStopped &&= still;
+    });
+    if (shadowState.dirty && (!moving.current || !shadowState.drawnOnce || shadowState.now || (stopped && (flying || allStopped)))) {
       state.gl.shadowMap.needsUpdate = true;
       bakeState.due = true;
       shadowState.dirty = false;
+      shadowState.now = false;
+      movers.clear();
       shadowState.drawnOnce = true;
+    } else if (!allStopped && !flying && turn.current === 0) {
+      state.gl.shadowMap.needsUpdate = true;
     }
   });
   return null;
