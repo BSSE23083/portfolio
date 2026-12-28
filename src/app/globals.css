@@ -876,6 +876,13 @@ body {
   visibility: hidden;
   transition: transform 0.45s var(--ease-in), opacity 0.2s linear 0.25s, visibility 0s 0.45s;
 }
+/* after a left / right swipe: the next window waits at the right, so it comes in (and goes back) sideways */
+.deck.is-sideways .deck-card.is-next {
+  transform: translateX(110vw) rotate(4deg) scale(0.9);
+}
+.deck.is-turning .deck-card.is-next {
+  transition: none;
+}
 /* the first window before the screen opens: hidden, and it appears without moving */
 .deck-card.is-off {
   opacity: 0;
@@ -1665,4 +1672,6 @@ body {
     animation: none;
   }
 }
+
+
 
