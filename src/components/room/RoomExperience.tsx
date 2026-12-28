@@ -7,6 +7,7 @@ import { CAMERA, flight } from "@/config/scene.config";
 import { DEVICE_SCREENS, OBJECTS, deviceCorners, deviceFill, TOUR, type ObjectId } from "@/config/objects";
 import imageSizes from "@/content/image-sizes.json";
 import { useRoom } from "../store";
+import { VirtualScreen } from "./VirtualScreen";
 import { BakedLighting } from "./BakedLighting";
 import { createWheelSteps } from "../wheelSteps";
 import { About } from "../screens/About";
@@ -430,9 +431,11 @@ export default function RoomExperience() {
             {device === "phone" ? (
               <PhoneContact key={visit} onClose={close} />
             ) : (
-              <Window key={visit} file={shownInfo?.file ?? ""} onClose={close} flush tone={shownPage?.tone}>
-                {shownPage?.render()}
-              </Window>
+              <VirtualScreen ratio={DEVICE_SCREENS[device].width / DEVICE_SCREENS[device].height}>
+                <Window key={visit} file={shownInfo?.file ?? ""} onClose={close} flush tone={shownPage?.tone}>
+                  {shownPage?.render()}
+                </Window>
+              </VirtualScreen>
             )}
           </div>
         )}
@@ -481,6 +484,14 @@ export default function RoomExperience() {
           </Window>
         )}
       </div>
+
+      {/* Phones: a back button big enough to tap on About and the cream windows (the others have their own) */}
+      {screenOpen && (isAbout || (!onDevice && !frameless)) && (
+        // About: a round arrow, so his speech bubble keeps its place at the top
+        <button onClick={close} aria-label="Back to the desk" className={`float-button float-back phone-back md:hidden ${isAbout ? "is-round" : ""}`}>
+          {isAbout ? "←" : "← desk"}
+        </button>
+      )}
 
       {/* Explore menu: every object, reachable by keyboard and large enough to tap */}
       <nav

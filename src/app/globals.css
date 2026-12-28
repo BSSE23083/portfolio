@@ -47,7 +47,18 @@ body {
 .h-section,
 .h-screen-title,
 .float-button,
-.window-file {
+.window-file,
+.nav-button,
+.window-tab,
+.room-label strong,
+.phone-menu-label,
+.phone-menu-theme,
+.ring-title,
+.ring-count,
+.about-line,
+.podium-title,
+.podium-block strong,
+.jobs-head strong {
   word-spacing: 0.25em;
 }
 
@@ -177,7 +188,24 @@ body {
   background: #0b0b0b;
   pointer-events: auto;
 }
-.device-screen > .window {
+/* The page on the monitor / laptop keeps its desktop layout and is scaled to fit (VirtualScreen.tsx) */
+.virtual-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.virtual-screen {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  container-type: inline-size;
+}
+.virtual-screen .h-screen-title {
+  font-size: 2.4rem;
+}
+.virtual-screen > .window {
   height: 100%;
   border: 0;
   border-radius: 0;
@@ -1451,9 +1479,42 @@ body {
     padding: 0.4rem 0.85rem 0.35rem;
     white-space: nowrap;
   }
+  /* big enough to tap: the way back to the desk on every open screen */
   .float-back {
-    left: 0.9rem;
-    top: 0.9rem;
+    left: 0.75rem;
+    top: calc(0.75rem + env(safe-area-inset-top));
+    min-height: 2.75rem;
+    font-size: 0.9rem;
+    padding: 0.55rem 1.15rem 0.45rem;
+  }
+  .phone-back {
+    z-index: 30;
+  }
+  /* cream windows start below the back button */
+  .phone-back.is-round {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 1.1rem;
+    display: grid;
+    place-items: center;
+  }
+  .sheet:not(.is-full) {
+    top: calc(4.25rem + env(safe-area-inset-top));
+  }
+  /* the monitor's page keeps its desktop sizes (it is a scaled desktop page) */
+  .virtual-screen {
+    --fs-body: 1.0625rem;
+    --fs-feature: 1.3rem;
+  }
+  .virtual-screen .window-bar {
+    padding: 0.45rem 0.8rem;
+  }
+  .virtual-screen .window-dot {
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+  .virtual-screen .pad {
+    padding: 3rem 3.5rem 4.5rem;
   }
   /* the paper note grows with its text instead of staying square */
   .paper-note {
@@ -1477,11 +1538,14 @@ body {
   /* About: he is in the top half, his windows come up in the bottom half */
   .deck {
     left: 0.75rem;
-    right: 2.4rem;
+    right: 3rem;
     top: auto;
     bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    /* measured from the visible screen (dvh), so a browser toolbar never hides the end of the card */
+    bottom: calc(100% - 100dvh + 1.5rem + env(safe-area-inset-bottom));
     width: auto;
     height: 56%;
+    height: min(56%, 56dvh);
     margin: 0;
     translate: none;
   }
@@ -1492,9 +1556,17 @@ body {
     transform: translateY(calc(var(--back) * -1.9rem)) scale(calc(1 - var(--back) * 0.05));
   }
   .deck-dots {
-    right: 0.1rem;
+    right: 0.2rem;
     top: auto;
     bottom: 22%;
+  }
+  .deck-dots button {
+    width: 2.6rem;
+    height: 2.75rem; /* easy to tap */
+  }
+  .deck-dots i {
+    width: 12px;
+    height: 12px;
   }
   /* first place stays the higher one when the text wraps */
   .podium-shield {
@@ -1509,6 +1581,13 @@ body {
   .about-speech {
     left: 50%;
     top: 1.25rem;
+  }
+}
+
+/* Upright phones: his speech bubble stays clear of the round back button on narrow screens */
+@media (max-width: 767px) and (max-aspect-ratio: 1/1) {
+  .about-speech {
+    left: max(50%, 12.25rem);
   }
 }
 

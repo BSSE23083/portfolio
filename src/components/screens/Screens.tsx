@@ -37,8 +37,10 @@ const RISHTAY_SCREENS: [ImageName, string][] = [
 
 function WorkScreen() {
   return (
+    // Laid out by its own width (container queries), not the browser's: on the monitor it keeps its desktop layout.
+    <div className="@container">
     <div className="pad mx-auto max-w-6xl">
-      <div className="grid items-center gap-10 md:grid-cols-[1fr_1.15fr]">
+      <div className="grid items-center gap-10 @3xl:grid-cols-[1fr_1.15fr]">
         <div>
           <p className="text-dim text-small">user interface</p>
           <h2 className="h-screen-title mt-1">Rishtay</h2>
@@ -56,11 +58,12 @@ function WorkScreen() {
       </div>
 
       <h3 className="h-section mt-14">Screens</h3>
-      <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-8 @[40rem]:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-6">
         {RISHTAY_SCREENS.map(([name, alt]) => (
           <Shot key={name} name={name} alt={`Rishtay screen: ${alt}`} />
         ))}
       </div>
+    </div>
     </div>
   );
 }

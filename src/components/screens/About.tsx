@@ -143,14 +143,14 @@ const CARDS: { file: string; flush?: boolean; render: () => ReactNode }[] = [
   { file: "contact.exe", render: () => <Contact /> },
 ];
 
-/** The text of the front window, if the pointer is over the windows. */
-function frontText(target: EventTarget | null) {
-  return target instanceof Element ? (target.closest(".deck")?.querySelector(".deck-card.is-now .window-body") ?? null) : null;
+/** The text of the front window. Scrolling or swiping anywhere reads it to its end before the next window comes. */
+function frontText() {
+  return document.querySelector<HTMLElement>(".deck .deck-card.is-now .window-body");
 }
 
 /** Whether the front window still has text to scroll to in this direction. */
-function canScroll(target: EventTarget | null, direction: number) {
-  const body = frontText(target);
+function canScroll(direction: number) {
+  const body = frontText();
   if (!body) return false;
   return direction > 0 ? body.scrollTop + body.clientHeight < body.scrollHeight - 2 : body.scrollTop > 2;
 }
@@ -172,23 +172,27 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
     const seen = new Map<Element, number>(); // how far each text was scrolled at the last event
     const onWheel = (e: WheelEvent) => {
       // The browser keeps sending one long scroll to the window it started on: pass it on to the one now in front.
-      const body = frontText(e.target);
+      const body = frontText();
       // The browser may already have moved the text for this event: that scroll counts as reading too.
-      const reading = canScroll(e.target, Math.sign(e.deltaY)) || (body !== null && Math.abs(body.scrollTop - (seen.get(body) ?? 0)) > 1);
+      const reading = canScroll(Math.sign(e.deltaY)) || (body !== null && Math.abs(body.scrollTop - (seen.get(body) ?? 0)) > 1);
       if (reading && body && !body.contains(e.target as Node)) body.scrollTop += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
       if (body) seen.set(body, body.scrollTop);
       const direction = wheel.step(e, reading);
       if (direction) go(direction);
     };
-    let touch: { y: number; up: boolean; down: boolean } | null = null;
+    let touch: { y: number; up: boolean; down: boolean; inside: boolean } | null = null;
     const onTouchStart = (e: TouchEvent) => {
-      touch = { y: e.touches[0].clientY, up: canScroll(e.target, -1), down: canScroll(e.target, 1) };
+      const body = frontText();
+      touch = { y: e.touches[0].clientY, up: canScroll(-1), down: canScroll(1), inside: !!body && body.contains(e.target as Node) };
     };
     const onTouchEnd = (e: TouchEvent) => {
       if (!touch) return;
       const distance = touch.y - e.changedTouches[0].clientY;
-      if (distance > 45 && !touch.down) go(1);
-      if (distance < -45 && !touch.up) go(-1);
+      const direction = distance > 45 ? 1 : distance < -45 ? -1 : 0;
+      const more = direction > 0 ? touch.down : touch.up;
+      if (direction && !more) go(direction);
+      // A swipe outside the text (on the room) still reads on: it scrolls the text instead of skipping it.
+      else if (direction && !touch.inside) frontText()?.scrollBy({ top: distance * 1.5, behavior: "smooth" });
       touch = null;
     };
     const onKey = (e: KeyboardEvent) => {
