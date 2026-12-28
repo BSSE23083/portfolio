@@ -230,16 +230,28 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
       const t = e.touches[0];
       touch = { x: t.clientX, y: t.clientY, up: canScroll(-1), down: canScroll(1), inside: !!body && body.contains(e.target as Node) };
     };
+    // Left / right swipe: next / previous window, wherever its text is (Abdul, 2026-12-28). Decided while the finger
+    // moves, as soon as it has gone 45 px sideways: iPhones often cancel a sideways touch (no touchend) once they take
+    // it as a gesture of their own.
+    const sideways = (t: Touch) => {
+      if (!touch) return false;
+      const across = touch.x - t.clientX;
+      if (Math.abs(across) <= 45 || Math.abs(across) <= Math.abs(touch.y - t.clientY) * 1.2) return false;
+      go(across > 0 ? 1 : -1, true);
+      touch = null;
+      return true;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 1) touch = null; // a pinch is not a swipe
+      else sideways(e.touches[0]);
+    };
+    const onTouchCancel = (e: TouchEvent) => {
+      if (touch && e.changedTouches[0]) sideways(e.changedTouches[0]);
+      touch = null;
+    };
     const onTouchEnd = (e: TouchEvent) => {
-      if (!touch) return;
-      const across = touch.x - e.changedTouches[0].clientX;
+      if (!touch || sideways(e.changedTouches[0])) return;
       const distance = touch.y - e.changedTouches[0].clientY;
-      // Left / right swipe: next / previous window at once, wherever its text is (Abdul, 2026-12-28)
-      if (Math.abs(across) > 45 && Math.abs(across) > Math.abs(distance) * 1.2) {
-        go(across > 0 ? 1 : -1, true);
-        touch = null;
-        return;
-      }
       const direction = distance > 45 ? 1 : distance < -45 ? -1 : 0;
       const more = direction > 0 ? touch.down : touch.up;
       if (direction && !more) go(direction);
@@ -255,12 +267,16 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
     };
     window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchCancel, { passive: true });
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchCancel);
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);

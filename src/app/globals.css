@@ -869,6 +869,11 @@ body {
 .deck-card.is-now {
   pointer-events: auto;
 }
+/* the browser only scrolls up / down here: a sideways drag stays with the page, which turns it into the next card */
+.deck,
+.deck * {
+  touch-action: pan-y;
+}
 /* waiting below */
 .deck-card.is-next {
   transform: translateY(60vh) rotate(4deg) scale(0.9);
@@ -1672,6 +1677,7 @@ body {
     animation: none;
   }
 }
+
 
 
 
