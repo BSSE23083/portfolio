@@ -260,6 +260,7 @@ function SeatedAbdul() {
   const away = useRoom((s) => s.focus === "monitor" || s.focus === "laptop");
   const turned = waving || away;
   const group = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
   const lastSeat = useRef<number[]>([]);
   const screenAt = useRef(new THREE.Vector3());
@@ -278,8 +279,10 @@ function SeatedAbdul() {
       const screen = scene.getObjectByName(useRoom.getState().focus === "laptop" ? "screen-laptop" : "screen-monitor");
       if (screen) hidden = camera.position.z > g.position.z - 0.35 && camera.position.distanceTo(screen.getWorldPosition(screenAt.current)) < 1.7;
     }
-    if (g.visible === hidden) {
-      g.visible = !hidden;
+    // Only the chair and body are hidden, never the face light: a light that comes or goes changes the light count,
+    // and every material's shader would be compiled again (a half-second freeze the first time).
+    if (body.current && body.current.visible === hidden) {
+      body.current.visible = !hidden;
       somethingMoved(); // his shadow comes or goes
     }
     reportIfMoved(lastSeat.current, [g.rotation.y, g.position.z]); // the chair swivels: shadows change
@@ -288,10 +291,12 @@ function SeatedAbdul() {
   return (
     <group ref={group} position={SEAT.position} rotation={[0, SEAT.rotationY, 0]}>
       <pointLight ref={faceLight} position={[0.25, 1.45, -1.0]} color="#ffd9b0" intensity={0} distance={3} decay={1.5} />
-      <Interactive id="character" labelY={1.5} bounce={0.5}>
-        <Chair />
-        <Character waving={waving} />
-      </Interactive>
+      <group ref={body}>
+        <Interactive id="character" labelY={1.5} bounce={0.5}>
+          <Chair />
+          <Character waving={waving} />
+        </Interactive>
+      </group>
     </group>
   );
 }
