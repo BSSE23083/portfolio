@@ -1598,6 +1598,22 @@ body {
   .about-speech {
     left: max(50%, 12.25rem);
   }
+  /* About: the card takes all the space under his speech bubble (room above it for the two read cards' title bars),
+     edge to edge, with its dots in a row underneath (Abdul, 2026-12-28) */
+  .deck {
+    left: 0.75rem;
+    right: 0.75rem;
+    top: calc(9.25rem + env(safe-area-inset-top));
+    bottom: calc(100% - 100dvh + 3.6rem + env(safe-area-inset-bottom));
+    height: auto;
+  }
+  .deck-dots {
+    left: 50%;
+    right: auto;
+    bottom: calc(100% - 100dvh + 0.6rem + env(safe-area-inset-bottom));
+    translate: -50% 0;
+    grid-auto-flow: column;
+  }
 }
 
 /* Very low screens: phones held sideways */
@@ -1649,3 +1665,4 @@ body {
     animation: none;
   }
 }
+
