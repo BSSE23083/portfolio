@@ -8,8 +8,8 @@ import "./globals.css";
 const code7x5 = localFont({ src: "../fonts/Code7x5.ttf", variable: "--font-code7x5", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Abdul Samad Sohail | Portfolio",
-  description: "I design and build interactive experiences, from apps to games.",
+  title: "Abdul Samad Sohail | Product Engineer",
+  description: "Abdul Samad Sohail, product engineer: I design, build and ship products people enjoy using, from apps to games.",
 };
 
 // viewportFit "cover" lets the phone layout respect the home bar / notch (safe-area insets).

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CONTACT } from "@/content/about";
+import { ABOUT, CONTACT } from "@/content/about";
 
 /* ---------- Icons (24 x 24, drawn with the current text color) ---------- */
 
@@ -144,7 +144,7 @@ export function PhoneContact({ onClose }: { onClose: () => void }) {
           AS
         </div>
         <h2 className="ios-name">Abdul Samad Sohail</h2>
-        <p className="ios-subtitle">UI/UX Designer</p>
+        <p className="ios-subtitle">{ABOUT.title}</p>
 
         <div className="ios-actions">
           {ACTIONS.map((a) => (

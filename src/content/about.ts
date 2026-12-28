@@ -2,8 +2,9 @@
 
 export const ABOUT = {
   heading: "Hello, I'm Abdul",
-  line: "I design and build interactive experiences, from apps to games.",
-  bio: "I'm a Bachelor's student in Software Engineering with a passion for UI/UX, programming, and visual design. I combine technical skills and creativity to craft functional, visually appealing, and user-friendly interfaces. My experience spans Flutter development and UI design allowing me to adapt from clean, minimalist layouts to vibrant visuals while keeping usability at the core.",
+  title: "Product Engineer",
+  line: "I design, build and ship products people enjoy using, from apps to games.",
+  bio: "I'm a product engineer and a final-year Software Engineering student at ITU. I take a product from the first idea to the shipped build: understanding the people who will use it, designing the flows and interfaces in Figma, and building them in Flutter and React. Working on both sides lets me weigh what feels right against what can ship, and keep usability at the core of every decision. My work spans mobile apps, web products and games.",
   education: { school: "Information Technology University", degree: "BS Software Engineering (2023 - 2027)" },
   tools: {
     design: ["Illustrator", "Photoshop", "Premiere Pro", "Figma", "DaVinci Resolve"],
