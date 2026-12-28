@@ -31,9 +31,17 @@ gsap.ticker.lagSmoothing(0);
 
 /** True while the camera is at this object. Small parts listen to this, so a move never re-renders the whole room. */
 const useFocused = (id: string) => useRoom((s) => s.focus === id);
-const PulledBooks = () => <Books pulled={useFocused("books")} />;
+/**
+ * True while the camera is at this object and it may move. Phones (calm) hold every object and Abdul still (2026-12-28,
+ * Abdul: moving things move their shadows, which looks bad on a phone): no book sliding out, no page turning, no wave,
+ * no swivel. (The phone's screen still lights up: that is not a movement.)
+ */
+const useMovesAt = (id: string) => useRoom((s) => s.focus === id && !s.calm);
+// (About on phones: he does turn to the camera with his hand up, but in one step at the moment of the tap, while the
+// camera is flying, and holds that pose: the shadows change once, mid-flight, and never move while the view is still.)
+const PulledBooks = () => <Books pulled={useMovesAt("books")} />;
 const LitPhone = () => <Phone on={useFocused("phone")} />;
-const FlippingSketchbook = () => <Sketchbook flipping={useFocused("sketchbook")} />;
+const FlippingSketchbook = () => <Sketchbook flipping={useMovesAt("sketchbook")} />;
 const showMonitor = () => useRoom.getState().setFocus("monitor", "click");
 
 /**
@@ -259,8 +267,10 @@ function DevStillCapture() {
 function SeatedAbdul() {
   const waving = useFocused("character");
   // In front of the monitor or laptop the camera would be where his head is: he swivels away from the desk.
+  // (Phones: he stays still and is hidden instead, below.)
   const away = useRoom((s) => s.focus === "monitor" || s.focus === "laptop");
-  const turned = waving || away;
+  const still = useRoom((s) => s.calm);
+  const turned = waving || (away && !still);
   const group = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const faceLight = useRef<THREE.PointLight>(null);
@@ -269,18 +279,17 @@ function SeatedAbdul() {
 
   useFrame(({ camera, scene }, dt) => {
     // A soft warm light on his face fades in while he waves (otherwise he is a silhouette against the lamp).
-    if (faceLight.current) faceLight.current.intensity = damp(faceLight.current.intensity, waving ? 1.6 : 0, 3, dt);
+    // Phones (calm): no movement at all; he is set straight into his pose, and changedAtOnce() redraws the shadows.
+    const calm = useRoom.getState().calm;
+    const ease = (value: number, target: number, rate = 3.2) => (calm ? target : damp(value, target, rate, dt));
+    if (faceLight.current) faceLight.current.intensity = ease(faceLight.current.intensity, waving ? 1.6 : 0, 3);
     if (!group.current) return;
     const g = group.current;
-    // Phones: a quicker swivel that comes to a clean stop, so it is over before the camera arrives. Its shadow is then
-    // redrawn while the view still moves, never as a jump once the view is still (PaceFrames.tsx).
-    const calm = useRoom.getState().calm;
-    const ease = (value: number, target: number) => {
-      const next = damp(value, target, calm ? 8 : 3.2, dt);
-      return calm && Math.abs(next - target) < 0.004 ? target : next;
-    };
-    g.rotation.y = ease(g.rotation.y, turned ? SEAT.waveRotationY : SEAT.rotationY);
-    g.position.z = ease(g.position.z, SEAT.position[2] + (turned ? SEAT.waveSlideBack : 0));
+    const turnTo = turned ? SEAT.waveRotationY : SEAT.rotationY;
+    const slideTo = SEAT.position[2] + (turned ? SEAT.waveSlideBack : 0);
+    if (calm && (g.rotation.y !== turnTo || g.position.z !== slideTo)) changedAtOnce();
+    g.rotation.y = ease(g.rotation.y, turnTo);
+    g.position.z = ease(g.position.z, slideTo);
     // Upright views (phones) need the camera far back to fit the wide monitor or laptop, and he would stand between
     // the camera and the screen: he is hidden once the camera is in front of him on its way in.
     let hidden = false;

@@ -31,7 +31,6 @@ export function Character({ waving = false }: { waving?: boolean }) {
   const leftHand = useRef<THREE.Mesh>(null);
   const rightHand = useRef<THREE.Mesh>(null);
   const lastPose = useRef<number[]>([]);
-  const waveSince = useRef(0);
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
@@ -50,14 +49,16 @@ export function Character({ waving = false }: { waving?: boolean }) {
       const idlePitch = Math.sin(t * 0.53) * 0.035 * live;
       const yaw = waving ? 0 : idleYaw - state.pointer.x * 0.3 * live;
       const pitch = waving ? -0.05 : 0.2 + idlePitch - state.pointer.y * 0.12 * live;
-      head.current.rotation.y = damp(head.current.rotation.y, yaw, 4, dt);
-      head.current.rotation.x = damp(head.current.rotation.x, pitch, 4, dt);
+      head.current.rotation.y = live ? damp(head.current.rotation.y, yaw, 4, dt) : yaw;
+      head.current.rotation.x = live ? damp(head.current.rotation.x, pitch, 4, dt) : pitch;
     }
 
     // Typing: quick, slightly irregular taps
     const tapL = waving || !live ? 0 : Math.max(0, Math.sin(t * 13.1)) * Math.max(0, Math.sin(t * 2.3 + 1)) * 0.07;
     const tapR = waving || !live ? 0 : Math.max(0, Math.sin(t * 11.7 + 2)) * Math.max(0, Math.sin(t * 1.9)) * 0.07;
-    if (leftForearm.current) leftForearm.current.rotation.x = damp(leftForearm.current.rotation.x, FOREARM + tapL, 18, dt);
+    // Phones (calm): every part goes straight to its pose, without moving (its shadow would move)
+    const to = (value: number, target: number, rate: number) => (live ? damp(value, target, rate, dt) : target);
+    if (leftForearm.current) leftForearm.current.rotation.x = to(leftForearm.current.rotation.x, FOREARM + tapL, 18);
     if (leftHand.current) leftHand.current.rotation.x = tapL * 2;
     if (rightHand.current) rightHand.current.rotation.x = tapR * 2;
 
@@ -66,19 +67,16 @@ export function Character({ waving = false }: { waving?: boolean }) {
       const arm = rightArm.current.rotation;
       const fore = rightForearm.current.rotation;
       if (waving) {
-        // Phones (calm): he waves for a moment, then holds his hand up, so the room can go still again.
-        if (!waveSince.current) waveSince.current = performance.now();
-        const waveDone = !live && performance.now() - waveSince.current > 1500;
-        arm.x = damp(arm.x, 0.3, 6, dt);
-        arm.z = damp(arm.z, 2.2, 6, dt);
-        fore.x = damp(fore.x, 0.2, 6, dt);
-        fore.z = damp(fore.z, 0.55 + (waveDone ? 0 : Math.sin(t * 9) * 0.4), 10, dt);
+        // Phones (calm): no wave, he just holds his hand up.
+        arm.x = to(arm.x, 0.3, 6);
+        arm.z = to(arm.z, 2.2, 6);
+        fore.x = to(fore.x, 0.2, 6);
+        fore.z = to(fore.z, 0.55 + live * Math.sin(t * 9) * 0.4, 10);
       } else {
-        waveSince.current = 0;
-        arm.x = damp(arm.x, UPPER_ARM, 6, dt);
-        arm.z = damp(arm.z, 0, 6, dt);
-        fore.x = damp(fore.x, FOREARM + tapR, 14, dt);
-        fore.z = damp(fore.z, 0, 8, dt);
+        arm.x = to(arm.x, UPPER_ARM, 6);
+        arm.z = to(arm.z, 0, 6);
+        fore.x = to(fore.x, FOREARM + tapR, 14);
+        fore.z = to(fore.z, 0, 8);
       }
     }
 

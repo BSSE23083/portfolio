@@ -8,6 +8,7 @@ import { Cyl, useCanvasTexture } from "./primitives";
 import { DETAIL, FX, sides } from "./detail";
 import { Interactive } from "./Interactive";
 import { somethingMoved } from "./PaceFrames";
+import { useRoom } from "../store";
 import { bloomBlocker, bloomSource } from "./RoomRenderer";
 
 /**
@@ -48,7 +49,7 @@ export function Lamp({ theme, onPull, lite = false, bakeOnlyGlow = false }: { th
   });
 
   const handlePull = () => {
-    tug.current = 1;
+    if (!useRoom.getState().calm) tug.current = 1; // phones: the cord does not dip (its shadow would move)
     onPull?.();
   };
 
