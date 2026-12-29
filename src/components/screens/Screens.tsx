@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { ScreenId } from "@/config/objects";
 import sizes from "@/content/image-sizes.json";
-import { BonAppetitScreen } from "./BonAppetit";
 import { ContactCard } from "./Contact";
 import { PictureRing } from "./PictureRing";
 import { SiteImage } from "./SiteImage";
@@ -307,12 +306,7 @@ type Page = { label: string; tone?: "cream" | "dark"; render: () => ReactNode };
 
 /** `frameless` screens open edge to edge on black, with a back button and floating page buttons. */
 export const SCREENS: Record<ScreenId, { frameless?: boolean; pages: Page[] }> = {
-  work: {
-    pages: [
-      { label: "Rishtay", render: () => <WorkScreen /> },
-      { label: "Bon Appetit", render: () => <BonAppetitScreen /> },
-    ],
-  },
+  work: { pages: [{ label: "Rishtay", render: () => <WorkScreen /> }] },
   games: { pages: [{ label: "Games", render: () => <GamesScreen /> }] },
   art: {
     frameless: true,

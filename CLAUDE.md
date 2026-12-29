@@ -5,13 +5,6 @@ Where this file and the original brief disagree, this file wins.
 
 **Before any design work, read `design/design-notes.md`:** lessons from Abdul's reference sites, his taste, a review of the phone prototype and a checklist (2026-12-18).
 
-## Revision 16 (2026-12-29): Bon Appétit on the monitor
-
-- **The monitor has two tabs** in its title bar beside the three dots (`barTabs` in `Window.tsx`, `.bar-tab` in `globals.css`): Rishtay and Bon Appetit (`pages` of `work` in `Screens.tsx`). Abdul asked for browser-style tabs there.
-- **Bon Appétit page** (`screens/BonAppetit.tsx`): in the bakery's own look (forest `#173b35`, cream `#fbf6ec`, rose; Fraunces + DM Sans, loaded only when shown) with device mockups drawn in CSS (`.mk-laptop`, `.mk-phone`, `.mk-browser`). Sections: hero (laptop + phone playing the cake opening), motion (browser playing the sections scroll), ordering (three phones in a fan), the shop (two desktop pages overlapping), baker panel. Abdul asked for mockups with the site's screenshots and its animations shown.
-- **Videos** (`public/video/ba-*.mp4`, H.264, muted, looping, 0.7 to 1.8 MB) and screenshots (`public/images/ba-*.webp`) are frame-exact captures of the real site: run Bon Appétit (`bonappetit` in `.claude/launch.json`, port 3005, local database only), then `node scripts/capture-bonappetit/capture.mjs <outDir>` (headless Chrome; every CSS animation is stepped one frame at a time so the ticker and reveals play at true speed) and `python scripts/capture-bonappetit/install_assets.py <outDir> .`. Give replaced files new names (images and videos are cached).
-- A mockup's bezel is a margin on its screen, not a padding on the frame: a padding's % is of the row, not of the phone. Do not give `.mk-phone` a `position` (Tailwind's `absolute` must win).
-
 ## Revision 15 (2026-12-26): devices show their section on their own screen
 
 - **No opening animation** when an object is clicked: the section appears (0.15 s fade) the moment the camera arrives. The growing outlines (`.zoom-rects`), the sheet's scale-up and the springing `.pop` windows are gone; About's first window simply appears.

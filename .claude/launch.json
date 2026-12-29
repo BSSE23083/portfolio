@@ -20,20 +20,6 @@
         "3001"
       ],
       "port": 3001
-    },
-    {
-      "name": "bonappetit",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev",
-        "--prefix",
-        "../Bonappetit-Web",
-        "--",
-        "-p",
-        "3005"
-      ],
-      "port": 3005
     }
   ]
 }
