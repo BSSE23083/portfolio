@@ -5,6 +5,12 @@ Where this file and the original brief disagree, this file wins.
 
 **Before any design work, read `design/design-notes.md`:** lessons from Abdul's reference sites, his taste, a review of the phone prototype and a checklist (2026-12-18).
 
+## Revision 16 (2026-12-29): phone motion blur
+
+- **Bon Appetit removed for now** (Abdul): the monitor tabs and mockup page were reverted; commit `f36fa0d` has them if they come back.
+- **Motion blur on phones while the view moves** (`BLUR` in `PaceFrames.tsx`, calm mode only): a CSS blur on the canvas that follows the view's on-screen speed, smoothed so it eases in as a flight starts and out as it lands (up to 2 px), so the low moving resolution (1.25x) never looks jagged. It is gone before the sharp still frame; any blur left fades out with the settle picture. `?blur=0` turns it off.
+- **Still frame on phones at up to 2.25x** (was 2.5; `isPhone ? 2.25 : 1.5` in `RoomExperience.tsx`).
+
 ## Revision 15 (2026-12-26): devices show their section on their own screen
 
 - **No opening animation** when an object is clicked: the section appears (0.15 s fade) the moment the camera arrives. The growing outlines (`.zoom-rects`), the sheet's scale-up and the springing `.pop` windows are gone; About's first window simply appears.
