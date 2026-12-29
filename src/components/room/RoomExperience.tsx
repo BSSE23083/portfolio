@@ -48,7 +48,7 @@ export default function RoomExperience() {
   const [showSketch, setShowSketch] = useState(false);
   const [paused, setPaused] = useState(false);
   // Render resolution, in device pixels per CSS pixel. Phones have very dense screens (about 3), so anything much
-  // lower looks blurry there: the still frame is drawn at up to 2.5 (Abdul, 2026-12-28) and never go below PHONE_SHARPEST_FLOOR. A phone that is still too
+  // lower looks blurry there: the still frame is drawn at up to 2.25 (Abdul, 2026-12-29; was 2.5) and never go below PHONE_SHARPEST_FLOOR. A phone that is still too
   // slow there switches to a steady 30 frames per second, which looks smoother than an uneven higher rate.
   const [dpr, setDpr] = useState(1.5);
   const [phone, setPhone] = useState(false);
@@ -106,7 +106,7 @@ export default function RoomExperience() {
     // Calm rooms draw moving frames at a lower resolution: their shadows must not depend on it.
     if (calmRoom && query.get("steady") !== "0") installSteadyShadows();
     // ?dpr=2.5 forces a starting resolution (for testing a phone's sharpness on a computer).
-    setDpr(Number(query.get("dpr")) || Math.min(window.devicePixelRatio || 1, isPhone ? 2.5 : 1.5));
+    setDpr(Number(query.get("dpr")) || Math.min(window.devicePixelRatio || 1, isPhone ? 2.25 : 1.5));
     const param = query.get("quality");
     if (param) setLite(param === "low");
     else setLite(window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768);

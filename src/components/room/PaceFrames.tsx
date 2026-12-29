@@ -30,6 +30,16 @@ export const MOVING_DPR = 1.25;
 const SETTLE_FADE = 220;
 
 /**
+ * Calm mode: motion blur while the view moves (Abdul, 2026-12-29), so the coarse moving resolution never shows as
+ * jagged edges. The blur follows how fast the view moves on screen, smoothed (BLUR_EASE), so it eases in as a flight
+ * starts and out as it lands; it is gone before the sharp still frame. `MAX` in CSS pixels; `PER_SPEED`: CSS pixels
+ * of blur per unit of screen speed (radians per second of turning, plus metres per second over BLUR_DISTANCE).
+ * A CSS filter on the canvas: the room is drawn as before, the phone's compositor blurs the picture.
+ * `?blur=0` turns it off for comparison.
+ */
+const BLUR = { max: 2, perSpeed: 1.4, ease: 0.12, distance: 1.6, off: 0.08 };
+
+/**
  * Calm mode: if a phone cannot keep up with 60 fps while moving (half of its moving frames come later than this,
  * in ms), it switches to a steady 30 fps for the rest of the visit. An even 30 looks smoother than a jumpy 40-55.
  */
@@ -208,6 +218,34 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     };
   }, [gl]);
 
+  // Calm mode: motion blur (BLUR). `value` eases towards the blur the view's speed asks for; `shown` is what the canvas has.
+  const blur = useRef({ value: 0, at: 0, shown: 0, on: true });
+  useEffect(() => {
+    blur.current.on = new URLSearchParams(window.location.search).get("blur") !== "0";
+    const canvas = gl.domElement;
+    return () => void (canvas.style.filter = "");
+  }, [gl]);
+  const updateBlur = (camNow: number[], camBefore: number[], now: number) => {
+    const b = blur.current;
+    const dt = b.at ? Math.min(now - b.at, 100) : 0;
+    b.at = now;
+    let target = 0;
+    if (b.on && moving.current && dt > 0 && camBefore.length === camNow.length) {
+      const seconds = dt / 1000;
+      const metres = Math.hypot(camNow[0] - camBefore[0], camNow[1] - camBefore[1], camNow[2] - camBefore[2]);
+      const dot = Math.abs(camNow[3] * camBefore[3] + camNow[4] * camBefore[4] + camNow[5] * camBefore[5] + camNow[6] * camBefore[6]);
+      const turned = 2 * Math.acos(Math.min(1, dot));
+      const speed = turned / seconds + metres / seconds / BLUR.distance;
+      target = Math.min(BLUR.max, speed * BLUR.perSpeed);
+    }
+    b.value = moving.current ? b.value + (target - b.value) * (dt ? 1 - Math.exp(-dt / 1000 / BLUR.ease) : 1) : 0;
+    const px = b.value < BLUR.off ? 0 : Math.round(b.value * 20) / 20;
+    if (px !== b.shown) {
+      gl.domElement.style.filter = px ? `blur(${px}px)` : "";
+      b.shown = px;
+    }
+  };
+
   const turn = useRef(0);
   const lastCam = useRef<number[]>([]);
   useFrame((state) => {
@@ -249,6 +287,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     const cam = state.camera;
     const camNow = [cam.position.x, cam.position.y, cam.position.z, cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w];
     const flying = camNow.some((v, i) => Math.abs(v - (lastCam.current[i] ?? 0)) > 1e-5);
+    updateBlur(camNow, lastCam.current, now);
     lastCam.current = camNow;
     let stopped = false; // one of the moving things has stopped
     let allStopped = true;
@@ -273,6 +312,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     if (settle.current === "keep") {
       // This (low resolution) frame is what the screen shows: keep it as a picture over the canvas, then draw sharp.
       overlay.current = keepPicture(gl.domElement, overlay.current);
+      overlay.current.style.filter = gl.domElement.style.filter; // any blur left fades out with the picture
       settle.current = "fade";
       moving.current = false;
       invalidate();
@@ -315,4 +355,5 @@ function hidePicture(picture: HTMLCanvasElement | null) {
   if (!picture) return;
   picture.style.transition = "none";
   picture.style.opacity = "0";
+  picture.style.filter = "";
 }
