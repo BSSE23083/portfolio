@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useRoom } from "../store";
+import { motionBlur } from "./PaceFrames";
 import { FX } from "./detail";
 import { GRADE_UNIFORMS, setGrade } from "./desktopShading";
 import type { Grade } from "@/config/scene.config";
@@ -147,6 +148,66 @@ function makeBloom() {
 }
 
 /**
+ * Phones (calm mode), while the view moves: camera motion blur. The room is drawn into a picture with its depth; then
+ * for every pixel, its point in the room is found from the depth and placed where the previous frame's camera saw it.
+ * The pixel is smeared along that path on screen (SAMPLES taps, `shutter` of the way, at most `longest` of the
+ * screen), times the strength PaceFrames eases in and out. Only the camera moves on phones, so this is the whole
+ * motion. When the view is still it is skipped and the room is drawn straight to the screen as before.
+ */
+const MOTION_BLUR = { samples: 8, shutter: 0.6, longest: 0.05 };
+
+function makeMotionBlur() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    depthTexture: new THREE.DepthTexture(1, 1),
+  });
+  const material = new THREE.ShaderMaterial({
+    vertexShader: FULL_SCREEN,
+    fragmentShader: `uniform sampler2D source; uniform sampler2D depth; uniform mat4 toWorld; uniform mat4 before;
+      uniform float amount; uniform float longest; varying vec2 vUv;
+      void main() {
+        float z = texture2D(depth, vUv).x;
+        vec4 world = toWorld * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
+        world /= world.w;
+        vec4 then = before * world;
+        vec2 path = (vUv - (then.xy / then.w * 0.5 + 0.5)) * amount;
+        float length2 = length(path);
+        if (length2 > longest) path *= longest / length2;
+        // A different start along the path per pixel hides the steps between the taps.
+        float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        vec4 sum = vec4(0.0);
+        for (int i = 0; i < ${MOTION_BLUR.samples}; i++) {
+          float t = (float(i) + jitter) / float(${MOTION_BLUR.samples}) - 0.5;
+          sum += texture2D(source, vUv - path * t);
+        }
+        gl_FragColor = vec4(sum.rgb / float(${MOTION_BLUR.samples}), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    uniforms: {
+      source: { value: target.texture },
+      depth: { value: target.depthTexture },
+      toWorld: { value: new THREE.Matrix4() },
+      before: { value: new THREE.Matrix4() },
+      amount: { value: 0 },
+      longest: { value: MOTION_BLUR.longest },
+    },
+    depthTest: false,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(mesh);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  return { scene, camera, target, material, geometry, before: new THREE.Matrix4(), seen: false };
+}
+
+/**
  * Draws the room straight to the screen. (It used to go through a chain of full-screen effects, which took about
  * 18 of the 29 ms per frame on a laptop's built-in graphics.) Edges are smoothed by the graphics card itself, the
  * bulb's glow is a picture in Lamp.tsx, and the hover outline costs nothing unless something is hovered.
@@ -158,6 +219,12 @@ export function RoomRenderer({ vignette, bloom = 0, grade }: { vignette: number;
   // Desktop: bloom from the bulb and screens (makeBloom); the color grade is in desktopShading.ts.
   const glow = useMemo(() => (FX.bloom ? makeBloom() : null), []);
   const buffer = useMemo(() => new THREE.Vector2(), []);
+  const smear = useMemo(makeMotionBlur, []);
+  const renderer = useThree((s) => s.gl);
+  // Phones: prepare the motion blur shader now, so the first flight does not wait for it.
+  useEffect(() => {
+    if (useRoom.getState().calm) renderer.compile(smear.scene, smear.camera);
+  }, [renderer, smear]);
 
   useEffect(() => {
     corners.material.uniforms.darkness.value = vignette;
@@ -171,17 +238,37 @@ export function RoomRenderer({ vignette, bloom = 0, grade }: { vignette: number;
       outline.edge.dispose();
       corners.material.dispose();
       corners.geometry.dispose();
+      smear.target.depthTexture?.dispose();
+      smear.target.dispose();
+      smear.material.dispose();
+      smear.geometry.dispose();
       if (!glow) return;
       glow.levels.forEach((t) => t.dispose());
       [glow.down, glow.up, glow.add].forEach((m) => m.dispose());
       glow.geometry.dispose();
     },
-    [outline, corners, glow],
+    [outline, corners, glow, smear],
   );
 
   useFrame(({ gl, camera, size }) => {
     gl.autoClear = true;
-    gl.render(scene, camera);
+    const amount = useRoom.getState().calm && smear.seen ? motionBlur.strength : 0;
+    if (amount > 0) {
+      // Phones, moving: the room into a picture with depth, then smeared onto the screen (MOTION_BLUR).
+      gl.getDrawingBufferSize(buffer);
+      if (smear.target.width !== buffer.x || smear.target.height !== buffer.y) smear.target.setSize(buffer.x, buffer.y);
+      gl.setRenderTarget(smear.target);
+      gl.render(scene, camera);
+      gl.setRenderTarget(null);
+      const u = smear.material.uniforms;
+      u.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+      u.before.value.copy(smear.before);
+      u.amount.value = amount * MOTION_BLUR.shutter;
+      gl.render(smear.scene, smear.camera);
+    } else gl.render(scene, camera);
+    // This frame's camera, for the next frame's blur.
+    smear.before.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    smear.seen = true;
     gl.autoClear = false;
 
     if (glow) {

@@ -8,7 +8,7 @@ Where this file and the original brief disagree, this file wins.
 ## Revision 16 (2026-12-29): phone motion blur
 
 - **Bon Appetit removed for now** (Abdul): the monitor tabs and mockup page were reverted; commit `f36fa0d` has them if they come back.
-- **Motion blur on phones while the view moves** (`BLUR` in `PaceFrames.tsx`, calm mode only): a CSS blur on the canvas that follows the view's on-screen speed, smoothed so it eases in as a flight starts and out as it lands (up to 2 px), so the low moving resolution (1.25x) never looks jagged. It is gone before the sharp still frame; any blur left fades out with the settle picture. `?blur=0` turns it off.
+- **Camera motion blur on phones while the view moves** (Abdul: "motion blur, not simple blur"; `MOTION_BLUR` in `RoomRenderer.tsx`, strength in `BLUR` / `motionBlur` in `PaceFrames.tsx`, calm mode only): while moving, the room is drawn into a picture with depth, and each pixel is smeared along the path it moved on screen since the last frame (found from its depth and the previous frame's camera, 8 taps), so near things streak more than far ones. The strength eases from 0 to 1 as a flight speeds up and back to 0 as it lands; at 0 the room is drawn straight to the screen as before, so the still frame is untouched. `?blur=0` turns it off. Checked in headless Chrome at 390x844, 3x: strength 0 -> 1 -> 0 over a flight, colors match the unblurred frame, still frame 877 px wide (2.25x). Not yet measured on a real iPhone.
 - **Still frame on phones at up to 2.25x** (was 2.5; `isPhone ? 2.25 : 1.5` in `RoomExperience.tsx`).
 
 ## Revision 15 (2026-12-26): devices show their section on their own screen

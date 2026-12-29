@@ -30,14 +30,15 @@ export const MOVING_DPR = 1.25;
 const SETTLE_FADE = 220;
 
 /**
- * Calm mode: motion blur while the view moves (Abdul, 2026-12-29), so the coarse moving resolution never shows as
- * jagged edges. The blur follows how fast the view moves on screen, smoothed (BLUR_EASE), so it eases in as a flight
- * starts and out as it lands; it is gone before the sharp still frame. `MAX` in CSS pixels; `PER_SPEED`: CSS pixels
- * of blur per unit of screen speed (radians per second of turning, plus metres per second over BLUR_DISTANCE).
- * A CSS filter on the canvas: the room is drawn as before, the phone's compositor blurs the picture.
- * `?blur=0` turns it off for comparison.
+ * Calm mode: camera motion blur while the view moves (Abdul, 2026-12-29), so the coarse moving resolution never shows
+ * as jagged edges. Every pixel is smeared along the path it moved on screen since the last frame (`RoomRenderer.tsx`,
+ * MOTION_BLUR there); this sets how strongly, 0 to 1. It eases towards 1 while the view moves fast enough
+ * (`fullAt`: radians per second of turning, plus metres per second over `distance`) and back to 0 as it slows, with a
+ * time constant of `ease` seconds, so it eases in as a flight starts and out as it lands; it is 0 on the sharp still
+ * frame. `?blur=0` turns it off for comparison.
  */
-const BLUR = { max: 2, perSpeed: 1.4, ease: 0.12, distance: 1.6, off: 0.08 };
+const BLUR = { fullAt: 0.6, ease: 0.12, distance: 1.6 };
+export const motionBlur = { strength: 0 };
 
 /**
  * Calm mode: if a phone cannot keep up with 60 fps while moving (half of its moving frames come later than this,
@@ -218,13 +219,13 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     };
   }, [gl]);
 
-  // Calm mode: motion blur (BLUR). `value` eases towards the blur the view's speed asks for; `shown` is what the canvas has.
-  const blur = useRef({ value: 0, at: 0, shown: 0, on: true });
+  // Calm mode: motion blur (BLUR). `value` eases towards the strength the view's speed asks for.
+  const blur = useRef({ value: 0, at: 0, on: true });
   useEffect(() => {
     blur.current.on = new URLSearchParams(window.location.search).get("blur") !== "0";
-    const canvas = gl.domElement;
-    return () => void (canvas.style.filter = "");
-  }, [gl]);
+    if (process.env.NODE_ENV === "development") (window as unknown as { motionBlur: typeof motionBlur }).motionBlur = motionBlur; // for testing
+    return () => void (motionBlur.strength = 0);
+  }, []);
   const updateBlur = (camNow: number[], camBefore: number[], now: number) => {
     const b = blur.current;
     const dt = b.at ? Math.min(now - b.at, 100) : 0;
@@ -236,14 +237,10 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
       const dot = Math.abs(camNow[3] * camBefore[3] + camNow[4] * camBefore[4] + camNow[5] * camBefore[5] + camNow[6] * camBefore[6]);
       const turned = 2 * Math.acos(Math.min(1, dot));
       const speed = turned / seconds + metres / seconds / BLUR.distance;
-      target = Math.min(BLUR.max, speed * BLUR.perSpeed);
+      target = Math.min(1, speed / BLUR.fullAt);
     }
     b.value = moving.current ? b.value + (target - b.value) * (dt ? 1 - Math.exp(-dt / 1000 / BLUR.ease) : 1) : 0;
-    const px = b.value < BLUR.off ? 0 : Math.round(b.value * 20) / 20;
-    if (px !== b.shown) {
-      gl.domElement.style.filter = px ? `blur(${px}px)` : "";
-      b.shown = px;
-    }
+    motionBlur.strength = b.value < 0.02 ? 0 : b.value;
   };
 
   const turn = useRef(0);
@@ -312,7 +309,6 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     if (settle.current === "keep") {
       // This (low resolution) frame is what the screen shows: keep it as a picture over the canvas, then draw sharp.
       overlay.current = keepPicture(gl.domElement, overlay.current);
-      overlay.current.style.filter = gl.domElement.style.filter; // any blur left fades out with the picture
       settle.current = "fade";
       moving.current = false;
       invalidate();
@@ -355,5 +351,4 @@ function hidePicture(picture: HTMLCanvasElement | null) {
   if (!picture) return;
   picture.style.transition = "none";
   picture.style.opacity = "0";
-  picture.style.filter = "";
 }
