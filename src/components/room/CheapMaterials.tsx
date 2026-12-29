@@ -20,6 +20,7 @@ export function CheapMaterials() {
       if (!cheap) {
         cheap = new THREE.MeshLambertMaterial({
           color: old.color,
+          vertexColors: old.vertexColors, // merged meshes on phones keep their colors in the vertices (StaticMerge)
           map: old.map,
           emissive: old.emissive,
           emissiveIntensity: old.emissiveIntensity,

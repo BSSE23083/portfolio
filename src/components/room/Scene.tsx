@@ -25,6 +25,8 @@ import { DETAIL, FX } from "./detail";
 import { changedAtOnce, reportIfMoved } from "./PaceFrames";
 
 const damp = THREE.MathUtils.damp;
+/** Phones: things on this layer are not seen by the camera but still cast shadows (lights' shadow cameras see it). */
+const OFF_CAMERA = 4;
 
 // Camera moves follow real time even if a frame is slow (no slow-motion catch-up).
 gsap.ticker.lagSmoothing(0);
@@ -298,7 +300,17 @@ function SeatedAbdul() {
     }
     // Only the chair and body are hidden, never the face light: a light that comes or goes changes the light count,
     // and every material's shader would be compiled again (a half-second freeze the first time).
-    if (body.current && body.current.visible === hidden) {
+    if (body.current && calm) {
+      // Phones: hidden from the camera only (another layer), still in the lamp's shadow picture: his shadow stays as it
+      // is, so nothing has to be redrawn in the middle of the flight (that redraw was a visible stutter, 2026-12-29).
+      // From in front of the monitor his shadow is out of view.
+      const seen = body.current.userData.hiddenFromView !== true;
+      if (seen === hidden) {
+        body.current.userData.hiddenFromView = hidden;
+        body.current.traverse((o) => (hidden ? (o.layers.disable(0), o.layers.enable(OFF_CAMERA)) : (o.layers.enable(0), o.layers.disable(OFF_CAMERA))));
+        scene.traverse((o) => (o as THREE.SpotLight).shadow?.camera.layers.enable(OFF_CAMERA));
+      }
+    } else if (body.current && body.current.visible === hidden) {
       body.current.visible = !hidden;
       changedAtOnce(); // his shadow comes or goes
     }

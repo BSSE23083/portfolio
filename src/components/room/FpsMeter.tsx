@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { lowFrame } from "./PaceFrames";
 
 /**
  * A small speed readout, shown only with ?fps=1 in the address (for testing on a real phone).
@@ -54,7 +55,7 @@ export function FpsMeter() {
     const now = performance.now();
     times.current.push(now);
     lastDraw.current = now;
-    if (box.current) box.current.dataset.dpr = gl.getPixelRatio().toFixed(2);
+    if (box.current) box.current.dataset.dpr = (gl.getPixelRatio() * lowFrame.scale).toFixed(2); // (phones draw moving frames smaller)
   });
   return null;
 }

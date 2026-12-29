@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useRoom } from "../store";
-import { motionBlur } from "./PaceFrames";
+import { lowFrame, motionBlur } from "./PaceFrames";
 import { FX } from "./detail";
 import { GRADE_UNIFORMS, setGrade } from "./desktopShading";
 import type { Grade } from "@/config/scene.config";
@@ -148,53 +148,60 @@ function makeBloom() {
 }
 
 /**
- * Phones (calm mode), while the view moves: camera motion blur. The room is drawn into a picture with its depth; then
- * for every pixel, its point in the room is found from the depth and placed where the previous frame's camera saw it.
- * The pixel is smeared along that path on screen (SAMPLES taps, `shutter` of the way, at most `longest` of the
- * screen), times the strength PaceFrames eases in and out. Only the camera moves on phones, so this is the whole
- * motion. When the view is still it is skipped and the room is drawn straight to the screen as before.
+ * Phones (calm mode). The canvas keeps its full size; moving frames are drawn smaller (`lowFrame.scale`, MOVING_DPR in
+ * PaceFrames) into a picture with its depth, then scaled up onto the canvas in one pass that also adds camera motion
+ * blur: for every pixel, its point in the room is found from the depth and placed where the previous frame's camera saw
+ * it, and the pixel is smeared along that path on screen (`samples` taps, `shutter` of the way, at most `longest` of
+ * the screen), times the strength PaceFrames eases in and out. Only the camera moves on phones, so this is the whole
+ * motion. When the view stops, the sharp frame is drawn once into a second, full-size picture and the same pass fades
+ * from the last moving picture to it (SETTLE_FADE in PaceFrames), then shows it. (Resizing the canvas for every flight
+ * and copying it into a 2D canvas for the fade were stutters on iPhones, 2026-12-29.)
  */
 const MOTION_BLUR = { samples: 8, shutter: 0.6, longest: 0.05 };
 
-function makeMotionBlur() {
+function makePhoneFrames() {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const target = new THREE.WebGLRenderTarget(1, 1, {
-    type: THREE.HalfFloatType,
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
-    depthTexture: new THREE.DepthTexture(1, 1),
-  });
+  const picture = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+  const target = new THREE.WebGLRenderTarget(1, 1, { ...picture, depthTexture: new THREE.DepthTexture(1, 1) });
+  const sharp = new THREE.WebGLRenderTarget(1, 1, picture);
   const material = new THREE.ShaderMaterial({
     vertexShader: FULL_SCREEN,
-    fragmentShader: `uniform sampler2D source; uniform sampler2D depth; uniform mat4 toWorld; uniform mat4 before;
-      uniform float amount; uniform float longest; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D source; uniform sampler2D depth; uniform sampler2D sharp; uniform mat4 toWorld;
+      uniform mat4 before; uniform float amount; uniform float longest; uniform float mixT; varying vec2 vUv;
       void main() {
-        float z = texture2D(depth, vUv).x;
-        vec4 world = toWorld * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
-        world /= world.w;
-        vec4 then = before * world;
-        vec2 path = (vUv - (then.xy / then.w * 0.5 + 0.5)) * amount;
-        float length2 = length(path);
-        if (length2 > longest) path *= longest / length2;
-        // A different start along the path per pixel hides the steps between the taps.
-        float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-        vec4 sum = vec4(0.0);
-        for (int i = 0; i < ${MOTION_BLUR.samples}; i++) {
-          float t = (float(i) + jitter) / float(${MOTION_BLUR.samples}) - 0.5;
-          sum += texture2D(source, vUv - path * t);
-        }
-        gl_FragColor = vec4(sum.rgb / float(${MOTION_BLUR.samples}), 1.0);
+        vec3 c;
+        if (amount > 0.0) {
+          float z = texture2D(depth, vUv).x;
+          vec4 world = toWorld * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
+          world /= world.w;
+          vec4 then = before * world;
+          vec2 path = (vUv - (then.xy / then.w * 0.5 + 0.5)) * amount;
+          float length2 = length(path);
+          if (length2 > longest) path *= longest / length2;
+          // A different start along the path per pixel hides the steps between the taps.
+          float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          vec3 sum = vec3(0.0);
+          for (int i = 0; i < ${MOTION_BLUR.samples}; i++) {
+            float t = (float(i) + jitter) / float(${MOTION_BLUR.samples}) - 0.5;
+            sum += texture2D(source, vUv - path * t).rgb;
+          }
+          c = sum / float(${MOTION_BLUR.samples});
+        } else c = texture2D(source, vUv).rgb;
+        if (mixT > 0.0) c = mix(c, texture2D(sharp, vUv).rgb, mixT);
+        gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
     uniforms: {
       source: { value: target.texture },
       depth: { value: target.depthTexture },
+      sharp: { value: sharp.texture },
       toWorld: { value: new THREE.Matrix4() },
       before: { value: new THREE.Matrix4() },
       amount: { value: 0 },
       longest: { value: MOTION_BLUR.longest },
+      mixT: { value: 0 },
     },
     depthTest: false,
     depthWrite: false,
@@ -204,7 +211,7 @@ function makeMotionBlur() {
   const scene = new THREE.Scene();
   scene.add(mesh);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  return { scene, camera, target, material, geometry, before: new THREE.Matrix4(), seen: false };
+  return { scene, camera, target, sharp, material, geometry, before: new THREE.Matrix4(), seen: false, sharpFor: 0 };
 }
 
 /**
@@ -219,7 +226,7 @@ export function RoomRenderer({ vignette, bloom = 0, grade }: { vignette: number;
   // Desktop: bloom from the bulb and screens (makeBloom); the color grade is in desktopShading.ts.
   const glow = useMemo(() => (FX.bloom ? makeBloom() : null), []);
   const buffer = useMemo(() => new THREE.Vector2(), []);
-  const smear = useMemo(makeMotionBlur, []);
+  const smear = useMemo(makePhoneFrames, []);
   const renderer = useThree((s) => s.gl);
   // Phones: prepare the motion blur shader now, so the first flight does not wait for it.
   useEffect(() => {
@@ -240,6 +247,7 @@ export function RoomRenderer({ vignette, bloom = 0, grade }: { vignette: number;
       corners.geometry.dispose();
       smear.target.depthTexture?.dispose();
       smear.target.dispose();
+      smear.sharp.dispose();
       smear.material.dispose();
       smear.geometry.dispose();
       if (!glow) return;
@@ -252,18 +260,36 @@ export function RoomRenderer({ vignette, bloom = 0, grade }: { vignette: number;
 
   useFrame(({ gl, camera, size }) => {
     gl.autoClear = true;
-    const amount = useRoom.getState().calm && smear.seen ? motionBlur.strength : 0;
-    if (amount > 0) {
-      // Phones, moving: the room into a picture with depth, then smeared onto the screen (MOTION_BLUR).
+    const calm = useRoom.getState().calm;
+    const scale = calm ? lowFrame.scale : 1;
+    const fading = calm && lowFrame.fadeStart > 0;
+    if (scale < 1 || fading) {
+      // Phones (makePhoneFrames): the room into a picture, then onto the full-size canvas in one pass.
       gl.getDrawingBufferSize(buffer);
-      if (smear.target.width !== buffer.x || smear.target.height !== buffer.y) smear.target.setSize(buffer.x, buffer.y);
-      gl.setRenderTarget(smear.target);
-      gl.render(scene, camera);
-      gl.setRenderTarget(null);
       const u = smear.material.uniforms;
-      u.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
-      u.before.value.copy(smear.before);
-      u.amount.value = amount * MOTION_BLUR.shutter;
+      if (fading) {
+        // Going still: the sharp frame once, into its own picture; then fade to it from the last moving picture.
+        if (smear.sharpFor !== lowFrame.fadeStart) {
+          if (smear.sharp.width !== buffer.x || smear.sharp.height !== buffer.y) smear.sharp.setSize(buffer.x, buffer.y);
+          gl.setRenderTarget(smear.sharp);
+          gl.render(scene, camera);
+          smear.sharpFor = lowFrame.fadeStart;
+        }
+        const t = Math.min(1, (performance.now() - lowFrame.fadeStart) / lowFrame.fadeMs);
+        u.mixT.value = 1 - (1 - t) * (1 - t); // eases out
+        u.amount.value = 0;
+      } else {
+        const w = Math.max(1, Math.round(buffer.x * scale));
+        const h = Math.max(1, Math.round(buffer.y * scale));
+        if (smear.target.width !== w || smear.target.height !== h) smear.target.setSize(w, h);
+        gl.setRenderTarget(smear.target);
+        gl.render(scene, camera);
+        u.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+        u.before.value.copy(smear.before);
+        u.amount.value = smear.seen ? motionBlur.strength * MOTION_BLUR.shutter : 0;
+        u.mixT.value = 0;
+      }
+      gl.setRenderTarget(null);
       gl.render(smear.scene, smear.camera);
     } else gl.render(scene, camera);
     // This frame's camera, for the next frame's blur.

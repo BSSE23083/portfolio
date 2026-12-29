@@ -346,6 +346,8 @@ export function Books({ pulled = false, ...props }: GroupProps & { pulled?: bool
   const color = (i: number) => COLORS.books[i % COLORS.books.length];
   return (
     <group {...props}>
+      {/* Phones: no book slides out, so the pulled one is merged with the rest too */}
+      <StaticMerge phoneOnly late>
       <StaticMerge>
         {placed
           .filter(({ i }) => i !== PULLED)
@@ -358,6 +360,7 @@ export function Books({ pulled = false, ...props }: GroupProps & { pulled?: bool
       <group ref={book} position={[placed[PULLED].cx, 0, 0]}>
         <Book {...BOOKS[PULLED]} color={color(PULLED)} />
       </group>
+      </StaticMerge>
     </group>
   );
 }

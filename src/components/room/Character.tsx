@@ -90,6 +90,8 @@ export function Character({ waving = false }: { waving?: boolean }) {
 
   return (
     <group position={[0, SEAT_TOP, 0]}>
+      {/* Phones: he holds still, so all of him becomes a mesh or two (StaticMerge, phoneOnly) */}
+      <StaticMerge phoneOnly late>
       <StaticMerge>
         <Legs />
       </StaticMerge>
@@ -114,6 +116,7 @@ export function Character({ waving = false }: { waving?: boolean }) {
           <Arm forearmRef={rightForearm} handRef={rightHand} />
         </group>
       </group>
+      </StaticMerge>
     </group>
   );
 }

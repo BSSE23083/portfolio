@@ -16,11 +16,17 @@ const MOTION_ENDED = 60;
 const AWAKE_AFTER_LOAD = 4000;
 const AWAKE_AFTER_DRAG = 1500;
 /**
- * Calm mode: resolution (device pixels per CSS pixel) while the view is moving. Drawing at 1.25 instead of 2 is about
- * 2.5 times fewer pixels per frame, and the softness is hard to see while things move. When everything stops, one
+ * Calm mode: resolution (device pixels per CSS pixel) while the view is moving. Drawing at 1.25 instead of 2.25 is about
+ * 3 times fewer pixels per frame, and the softness is hard to see while things move. When everything stops, one
  * sharp frame is drawn at the full resolution.
+ *
+ * The canvas itself always keeps its full size (2026-12-29): resizing it at the start and end of every flight was a
+ * stutter on iPhones. Moving frames are drawn into a smaller picture and scaled up onto the canvas, together with the
+ * motion blur (`RoomRenderer.tsx`). `lowFrame.scale` is the part of the full resolution this frame is drawn at;
+ * `lowFrame.fadeStart` is when the soft switch to the sharp frame began (SETTLE_FADE), 0 when there is none.
  */
 export const MOVING_DPR = 1.25;
+export const lowFrame = { scale: 1, fadeStart: 0, fadeMs: 0 };
 
 /**
  * Calm mode: how long (ms) the last moving picture takes to fade out over the sharp still frame. Phones draw without
@@ -28,6 +34,7 @@ export const MOVING_DPR = 1.25;
  * at once (up to half a pixel), which read as a flicker on the iPhone. Fading turns that jump into a soft settle.
  */
 const SETTLE_FADE = 220;
+lowFrame.fadeMs = SETTLE_FADE;
 
 /**
  * Calm mode: camera motion blur while the view moves (Abdul, 2026-12-29), so the coarse moving resolution never shows
@@ -41,10 +48,11 @@ const BLUR = { fullAt: 0.6, ease: 0.12, distance: 1.6 };
 export const motionBlur = { strength: 0 };
 
 /**
- * Calm mode: if a phone cannot keep up with 60 fps while moving (half of its moving frames come later than this,
- * in ms), it switches to a steady 30 fps for the rest of the visit. An even 30 looks smoother than a jumpy 40-55.
+ * Calm mode: if a phone cannot keep up while moving (half of its moving frames come later than this, in ms, i.e. it
+ * runs below about 36 fps anyway), it switches to a steady 30 fps for the rest of the visit. It was 22 ms: a phone at
+ * 45-55 fps was locked to 30, which looked laggy (Abdul's iPhone 14, 2026-12-29).
  */
-const SLOW_FRAME = 22;
+const SLOW_FRAME = 28;
 const STEADY_SLOW = 33.3;
 
 /**
@@ -114,9 +122,6 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
   const gaps = useRef<number[]>([]); // calm mode: recent times between moving frames
   const lastDrawn = useRef(0);
   const steadySlow = useRef(false);
-  const settle = useRef<"none" | "keep" | "fade">("none"); // calm mode: soft switch to the sharp frame (SETTLE_FADE)
-  const overlay = useRef<HTMLCanvasElement | null>(null);
-  const viewportDpr = useRef(2);
   useEffect(() => {
     pace.current = steadySlow.current ? Math.max(shortest, STEADY_SLOW) : shortest;
   }, [shortest]);
@@ -132,6 +137,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     let frame = 0;
     let last = -Infinity;
     let drawing = true;
+    let fadeUntil = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const settled = now > quietFrom.current && now - shadowState.lastMove > QUIET_FOR;
@@ -139,12 +145,15 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
         // Just gone still: one last frame, sharp, with the shadows up to date if anything moved. Then nothing.
         if (drawing) {
           drawing = false;
-          // At a lower resolution: first one more moving frame, kept as a picture over the canvas (afterDraw), then the
-          // sharp frame under it while the picture fades out.
-          if (gl.getPixelRatio() < viewportDpr.current) settle.current = "keep";
-          else moving.current = false;
+          moving.current = false;
+          // After low-resolution frames: the sharp frame fades in over the last moving one (RoomRenderer), a few
+          // cheap frames that only mix the two pictures.
+          if (lowFrame.scale < 1) {
+            lowFrame.fadeStart = now;
+            fadeUntil = now + SETTLE_FADE + 40;
+          }
           invalidate();
-        }
+        } else if (now < fadeUntil) invalidate();
         return;
       }
       if (!drawing) {
@@ -154,8 +163,8 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
         lastDrawn.current = 0; // the gap since the last frame before resting is not a slow frame
         drawing = true;
         moving.current = true;
-        settle.current = "none";
-        hidePicture(overlay.current);
+        lowFrame.fadeStart = 0;
+        fadeUntil = 0;
       }
       if (now - last < pace.current - 1) return;
       last = now;
@@ -163,7 +172,7 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [invalidate, calm, gl, clock]);
+  }, [invalidate, calm, clock]);
 
   // Calm mode: what wakes the room up.
   useEffect(() => {
@@ -251,12 +260,9 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
       if (turn.current === 0) state.gl.shadowMap.needsUpdate = true;
       return;
     }
-    // Calm mode. Resolution: low while moving, full for the last (still) frame. This runs just before the room is
-    // drawn in the same frame (RoomRenderer draws at priority 1), so the screen never shows an empty canvas.
+    // Calm mode. Resolution: low while moving, full for the last (still) frame (RoomRenderer draws it).
     const full = state.viewport.dpr;
-    viewportDpr.current = full;
-    const wanted = moving.current ? Math.min(MOVING_DPR, full) : full;
-    if (state.gl.getPixelRatio() !== wanted) state.gl.setPixelRatio(wanted);
+    lowFrame.scale = moving.current && full > MOVING_DPR ? MOVING_DPR / full : 1;
 
     // Watch the speed while moving; a phone that cannot hold 60 switches to a steady 30.
     const now = performance.now();
@@ -304,51 +310,6 @@ export function PaceFrames({ shortest = 10.5, shadowEvery = 2 }: { shortest?: nu
       state.gl.shadowMap.needsUpdate = true;
     }
   });
-  // Calm mode, after the room is drawn (RoomRenderer draws at priority 1): the soft switch to the sharp frame.
-  useFrame(() => {
-    if (settle.current === "keep") {
-      // This (low resolution) frame is what the screen shows: keep it as a picture over the canvas, then draw sharp.
-      overlay.current = keepPicture(gl.domElement, overlay.current);
-      settle.current = "fade";
-      moving.current = false;
-      invalidate();
-    } else if (settle.current === "fade") {
-      settle.current = "none";
-      fadePicture(overlay.current);
-    }
-  }, 2);
-
-  useEffect(() => () => overlay.current?.remove(), []);
+  useEffect(() => () => void (lowFrame.scale = 1), []);
   return null;
-}
-
-/** Copies what the WebGL canvas shows (it must have just been drawn, in this same task) into a 2D canvas over it. */
-function keepPicture(source: HTMLCanvasElement, picture: HTMLCanvasElement | null) {
-  if (!picture) {
-    picture = document.createElement("canvas");
-    picture.setAttribute("aria-hidden", "true");
-    picture.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0";
-    source.after(picture);
-  }
-  if (picture.width !== source.width || picture.height !== source.height) {
-    picture.width = source.width;
-    picture.height = source.height;
-  }
-  picture.getContext("2d")?.drawImage(source, 0, 0);
-  picture.style.transition = "none";
-  picture.style.opacity = "1";
-  return picture;
-}
-
-function fadePicture(picture: HTMLCanvasElement | null) {
-  if (!picture) return;
-  void picture.offsetWidth; // start the fade from fully shown
-  picture.style.transition = `opacity ${SETTLE_FADE}ms ease-out`;
-  picture.style.opacity = "0";
-}
-
-function hidePicture(picture: HTMLCanvasElement | null) {
-  if (!picture) return;
-  picture.style.transition = "none";
-  picture.style.opacity = "0";
 }
